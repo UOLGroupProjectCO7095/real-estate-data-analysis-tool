@@ -29,3 +29,11 @@ PROP_ZOOPLA_LEI_01,house,Leicester Clarendon Park,260000,3,2,https://www.zoopla.
 PROP_ZOOPLA_BRS_01,flat,Bristol City Centre,310000,2,1,https://www.zoopla.co.uk/to-rent/property/bristol/
 PROP_OPENRENT_LDN_01,apartment,London Central,350000,1,1,https://www.openrent.co.uk/properties-to-rent/london
 PROP_OPENRENT_LEI_01,house,Leicester West End,190000,3,1,https://www.openrent.co.uk/properties-to-rent/leicester
+MOCK_COLLECT_76313,townhouse,Manchester Central,449000,5,4,https://www.rightmove.co.uk/property-to-rent/Manchester.html
+MOCK_COLLECT_86268,condo,Leicester Central,815000,5,4,https://amberstudent.com/places/search/leicester-1811058253133
+MOCK_COLLECT_30850,ensuite,Birmingham Central,126,1,1,https://www.rightmove.co.uk/property-to-rent/Birmingham.html
+MOCK_COLLECT_52649,studio,Leicester Central,519000,0,1,https://amberstudent.com/places/search/leicester-1811058253133
+MOCK_PROP_M4_24081,villa,Leicester High Street,396000.0,3.0,2.0,https://amberstudent.com/places/search/leicester-1811058253133
+MOCK_PROP_M4_82854,duplex,London High Street,518000.0,1.0,1.0,https://www.zoopla.co.uk/to-rent/property/london/
+MOCK_PROP_M4_65680,ensuite,Leicester High Street,117.0,4.0,3.0,https://amberstudent.com/places/search/leicester-1811058253133
+MOCK_PROP_M4_84807,house,Cardiff High Street,343000.0,1.0,1.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html

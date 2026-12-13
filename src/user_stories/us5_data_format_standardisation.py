@@ -6,10 +6,15 @@ format (IDs, types, locations, prices, room counts, URLs and dates).
 """
 
 import copy
+import os
 import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit, urlunsplit
+
+from .common import DATA_DIR, save_properties
+
+DEFAULT_STANDARDISED_FILE = os.path.join(DATA_DIR, "standardised_properties.csv")
 
 PROPERTY_TYPE_SYNONYMS: Dict[str, str] = {
     "flat": "apartment",
@@ -178,6 +183,39 @@ def standardise_records(records: List[Dict[str, Any]]) -> Tuple[List[Dict[str, A
         if issues:
             problems.append({"index": index, "property_id": standardised.get("property_id"), "issues": issues})
     return output, problems
+
+
+def identify_format_differences(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """AC1: Identify fields in property records that use non-standard formats.
+
+    Returns a list of {index, property_id, differences: {field: (raw, standard)}}.
+    """
+    findings: List[Dict[str, Any]] = []
+    for index, record in enumerate(records):
+        standardised, _ = standardise_record(record)
+        diffs: Dict[str, Tuple[Any, Any]] = {}
+        for field in FIELD_STANDARDISERS:
+            if field in record and not _blank(record[field]):
+                raw = record[field]
+                std = standardised.get(field)
+                if raw != std:
+                    diffs[field] = (raw, std)
+        if diffs:
+            findings.append({
+                "index": index,
+                "property_id": standardised.get("property_id") or record.get("property_id"),
+                "differences": diffs,
+            })
+    return findings
+
+
+def store_standardised_records(
+    records: List[Dict[str, Any]],
+    output_path: Optional[str] = None,
+) -> str:
+    """AC4: Store standardised property records to a CSV file and return the path."""
+    target = output_path or DEFAULT_STANDARDISED_FILE
+    return save_properties(records, target)
 
 
 def generate_standardisation_report(records: List[Dict[str, Any]]) -> str:

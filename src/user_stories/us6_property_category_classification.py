@@ -37,11 +37,43 @@ def _to_float(value: Any) -> Optional[float]:
 
 
 # --------------------------------------------------------------------------- AC1
+def identify_property_types(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Identify the property_type value from each property record."""
+    identified: List[Dict[str, Any]] = []
+    for index, record in enumerate(records):
+        raw_type = record.get("property_type") if isinstance(record, dict) else None
+        cleaned = str(raw_type).strip().lower() if raw_type is not None and str(raw_type).strip() else None
+        identified.append({
+            "index": index,
+            "property_id": record.get("property_id") if isinstance(record, dict) else None,
+            "property_type": cleaned,
+        })
+    return identified
+
+
 def classify_category(property_type: Any) -> str:
-    if property_type is None:
+    if property_type is None or str(property_type).strip() == "":
         return UNCLASSIFIED
     key = str(property_type).strip().lower().replace(" ", "-")
     return CATEGORY_BY_TYPE.get(key, UNCLASSIFIED)
+
+
+def identify_missing_or_unknown_categories(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Identify properties whose category is missing or unknown (Unclassified)."""
+    flagged: List[Dict[str, Any]] = []
+    for index, record in enumerate(records):
+        raw_type = record.get("property_type") if isinstance(record, dict) else None
+        is_empty = raw_type is None or str(raw_type).strip() == ""
+        category = classify_category(raw_type)
+        if is_empty or category == UNCLASSIFIED:
+            flagged.append({
+                "index": index,
+                "property_id": record.get("property_id") if isinstance(record, dict) else None,
+                "property_type": raw_type,
+                "category": UNCLASSIFIED,
+                "reason": "missing property type" if is_empty else f"unknown property type: {raw_type!r}",
+            })
+    return flagged
 
 
 # --------------------------------------------------------------------------- AC2

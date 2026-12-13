@@ -654,14 +654,44 @@ def handle_detect_and_manage_duplicates():
                             print(f"      - {k}: {v}")
             else:
                 matches = identify_matching_property_info(records)
-                print(f"  • Total Matches Found: {len(matches)}")
+                print("\n" + "-" * 65)
+                print(f"  DUPLICATE SCAN RESULTS  |  Total Matches Found: {len(matches)}")
+                print("-" * 65)
                 if not matches:
-                    print("  [✓] All records in dataset are unique; no duplicate property clusters detected.")
+                    print("  All records in the dataset are unique. No duplicates found.")
                 else:
-                    for m in matches[:10]:
-                        print(f"    - [{m['match_type'].upper()}] Record #{m['record_a_index']} matches #{m['record_b_index']} ({m['similarity_score']:.1f}% match): {m['reason']}")
+                    match_labels = {
+                        "exact": "Exact Duplicate",
+                        "url": "Same Listing URL",
+                        "property_id": "Same Property ID",
+                        "semantic_attributes": "Similar Property Details",
+                    }
+                    for i, m in enumerate(matches[:10], start=1):
+                        idx_a = m["record_a_index"]
+                        idx_b = m["record_b_index"]
+                        rec_a = records[idx_a] if idx_a < len(records) else {}
+                        rec_b = records[idx_b] if idx_b < len(records) else {}
+                        label = match_labels.get(
+                            m["match_type"].lower(),
+                            m["match_type"].replace("_", " ").title(),
+                        )
+                        print(f"\n  Match #{i}: {label} ({m['similarity_score']:.1f}% similar)")
+                        print(
+                            f"    Property A (Row {idx_a + 1}): "
+                            f"{rec_a.get('property_id', 'N/A')} | "
+                            f"{str(rec_a.get('property_type', 'N/A')).title()} | "
+                            f"{rec_a.get('location', 'N/A')} | £{rec_a.get('price', 'N/A')}"
+                        )
+                        print(
+                            f"    Property B (Row {idx_b + 1}): "
+                            f"{rec_b.get('property_id', 'N/A')} | "
+                            f"{str(rec_b.get('property_type', 'N/A')).title()} | "
+                            f"{rec_b.get('location', 'N/A')} | £{rec_b.get('price', 'N/A')}"
+                        )
+                        print(f"    Reason    : {m['reason']}")
                     if len(matches) > 10:
-                        print(f"    ... and {len(matches) - 10} more matching pairs.")
+                        print(f"\n  ... and {len(matches) - 10} more matching pair(s).")
+                print("-" * 65)
 
         elif sub_choice == "2":
             print("\n[*] Flagging duplicate records in dataset...")
@@ -969,60 +999,41 @@ def handle_view_data_processing_summary_and_reports():
 # MAIN MENU LOOP (Exact 11-Option Structure Requested by User)
 # ==============================================================================
 
+MAIN_MENU = """
+============================================================
+           REAL ESTATE DATA ANALYSIS TOOL
+               Data Processing Module
+============================================================
+
+  [1] COLLECT & ADD PROPERTY DATA
+  ----------------------------------------------------------
+   1. Load & Process Saved Properties    (local CSV file)
+   2. Combine External Data Sources      (merge datasets)
+   3. Add a Student Property Manually    (guided form)
+   4. Import Properties from Web Links   (extract URLs)
+
+  [2] CHECK & IMPROVE DATA QUALITY
+  ----------------------------------------------------------
+   5. Check Property Records             (fields & prices)
+   6. Find & Handle Duplicates           (repeated listings)
+   7. Find Missing Information           (incomplete rows)
+
+  [3] COMPARE, TEST & VIEW REPORTS
+  ----------------------------------------------------------
+   8. Compare Two Properties             (side-by-side)
+   9. Run Automated Quality Tests        (tests & coverage)
+  10. View Overall Summary & Reports     (quality overview)
+
+  ----------------------------------------------------------
+  11. Exit
+============================================================
+"""
+
+
 def main():
     while True:
-        print("\n" + "=" * 65)
-        print("       REAL ESTATE DATA ANALYSIS TOOL")
-        print("              DATA PROCESSING MODULE")
-        print("=" * 65)
-        print("")
-        print("  PROPERTY DATA COLLECTION & INTEGRATION")
-        print("")
-        print("  1. Import & Process Stored Property Records")
-        print("  2. Merge Property Data from External Sources")
-        print("  3. Add & Validate Manual Student Property Records")
-        print("  4. Extract & Process Property Data from URLs")
-        print("")
-        print("  DATA QUALITY MANAGEMENT")
-        print("")
-        print("  5. Validate Property Records")
-        print("     - Check Required Property Fields")
-        print("     - Validate Property Prices")
-        print("     - Validate Data Types & Information Formats")
-        print("     - Identify Invalid Property Records")
-        print("")
-        print("  6. Detect & Manage Duplicate Property Records")
-        print("     - Compare Property Records")
-        print("     - Identify Matching Property Information")
-        print("     - Flag Duplicate Records")
-        print("     - Generate Duplicate Detection Reports")
-        print("")
-        print("  7. Identify Missing Property Information")
-        print("     - Check Missing & Empty Fields")
-        print("     - Identify Incomplete Property Records")
-        print("     - Display Missing Information")
-        print("     - Generate Missing-Data Reports")
-        print("")
-        print("  PROPERTY COMPARISON & QUALITY ASSURANCE")
-        print("")
-        print("  8. Compare Property Records")
-        print("     - Side-by-Side Property Comparison")
-        print("     - Identify Field-Level Differences")
-        print("")
-        print("  9. Run Data Processing Test Suites")
-        print("     - Property Validation Tests")
-        print("     - Duplicate Detection Tests")
-        print("     - Missing Data Tests")
-        print("     - Integration & Performance Tests")
-        print("     - Test Coverage Report")
-        print("")
-        print("  10. View Data Processing Summary & Reports")
-        print("")
-        print("  11. Exit")
-        print("")
-        print("=" * 65)
-
-        choice = input("  Select an option (1-11): ").strip()
+        print(MAIN_MENU, flush=True)
+        choice = input("  Enter your choice (1-11): ").strip()
 
         if choice == "1":
             handle_import_and_process_stored_properties()

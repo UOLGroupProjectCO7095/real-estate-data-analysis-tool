@@ -8,12 +8,10 @@
 ## Acceptance Criteria
 | # | Criterion | Implemented by |
 |---|-----------|----------------|
-| AC1 | Each property is assigned a **category** from its type: `Residential`, `Student Accommodation`, `Commercial`, `Land`, or `Unclassified` for unknown types. | `classify_category()` |
-| AC2 | Each property is assigned a **listing type**: `Rental` when price < £5,000 (weekly rent), otherwise `Sale`. | `classify_listing_type()` |
-| AC3 | Each property is assigned a **price band**. Rentals: `Budget` (< £120 pw), `Mid-range` (£120–£180), `Premium` (> £180). Sales: `Budget` (< £200k), `Mid-range` (£200k–£500k), `Premium` (£500k–£1m), `Luxury` (≥ £1m). | `classify_price_band()` |
-| AC4 | Each property is assigned a **size band** from bedrooms: `Studio/Single` (0–1), `Small` (2), `Medium` (3), `Large` (4+). | `classify_size_band()` |
-| AC5 | Classification works on whole records and datasets; invalid/missing values result in `Unclassified` rather than an error, and original records are not modified. | `classify_property()`, `classify_records()` |
-| AC6 | A summary of counts per category/listing type/price band/size band, and a report, are produced. | `category_summary()`, `generate_classification_report()` |
+| AC1 | The system should identify property types from property records. | `identify_property_types()` |
+| AC2 | The system should classify properties such as houses, flats and apartments. | `classify_category()` |
+| AC3 | The system should assign the correct category to each property. | `classify_property()`, `classify_records()` |
+| AC4 | The system should identify properties with missing or unknown categories. | `identify_missing_or_unknown_categories()` |
 
 ## Related Files
 - Implementation: `src/user_stories/us6_property_category_classification.py`
