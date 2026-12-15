@@ -1,0 +1,28 @@
+# ==============================================================================
+# File: src/exceptions.py
+# Purpose: Defines domain exceptions for property data source validation and management.
+# ==============================================================================
+
+"""Domain exceptions for property data source management."""
+
+
+# --- Base Exception ---
+# Base exception so callers and CLI handlers can catch all source errors uniformly.
+class DataSourceError(Exception):
+    """Base exception for data source management errors."""
+
+
+# --- Specific Validation & Lookup Exceptions ---
+# Raised when source fields (name, type, location, reliability_score) fail validation.
+class InvalidSourceDataError(DataSourceError):
+    """Raised when source attributes fail validation."""
+
+
+# Raised when adding or renaming a source collides with an existing source name.
+class DuplicateSourceError(DataSourceError):
+    """Raised when attempting to add or rename to a duplicate source."""
+
+
+# Raised when a lookup, update, or removal targets an unknown source ID or name.
+class SourceNotFoundError(DataSourceError):
+    """Raised when a requested data source cannot be found."""
