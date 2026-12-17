@@ -1,0 +1,47 @@
+property_id,property_type,location,price,bedrooms,bathrooms,listing_url,category,listing_type,price_band,size_band
+PROP1001,apartment,"Central, London",450000.0,2,1.5,https://www.rightmove.co.uk/property-to-rent/London.html,Residential,Sale,Mid-range,Small
+PROP1002,house,"South, Manchester",320000.0,3,2.0,https://www.rightmove.co.uk/property-to-rent/Manchester.html,Residential,Sale,Mid-range,Medium
+PROP1003,condo,"City, Birmingham",210000.0,1,1.0,https://www.rightmove.co.uk/property-to-rent/Birmingham.html,Residential,Sale,Mid-range,Studio/Single
+PROP1004,villa,"Green, Surrey",850000.0,5,4.0,https://www.rightmove.co.uk/property-to-rent/Surrey.html,Residential,Sale,Premium,Large
+PROP1005,studio,"Centre, Bristol",160000.0,0,1.0,https://www.rightmove.co.uk/property-to-rent/Bristol.html,Student Accommodation,Sale,Budget,Studio/Single
+PROP1006,townhouse,"West, Leeds",220000.0,2,1.0,https://www.rightmove.co.uk/property-to-rent/Leeds.html,Residential,Sale,Mid-range,Small
+PROP1007,house,"Old Town, Edinburgh",480000.0,4,3.0,https://www.rightmove.co.uk/property-to-rent/Edinburgh.html,Residential,Sale,Mid-range,Large
+PROP1008,house,"East, Glasgow",195000.0,3,2.0,https://www.rightmove.co.uk/property-to-rent/Glasgow.html,Residential,Sale,Budget,Medium
+PROP1009,apartment,"Bay, Cardiff",300000.0,2,1.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html,Residential,Sale,Mid-range,Small
+PROP1010,duplex,"Dock, Liverpool",275000.0,2,2.0,https://www.rightmove.co.uk/property-to-rent/Liverpool.html,Residential,Sale,Mid-range,Small
+PROP1011,land,"Countryside, York",150000.0,0,0.0,https://www.rightmove.co.uk/property-to-rent/York.html,Land,Sale,Budget,Studio/Single
+PROP1012,apartment,"Centre, Newcastle upon Tyne",180000.0,1,1.0,https://www.rightmove.co.uk/property-to-rent/Newcastle-Upon-Tyne.html,Residential,Sale,Budget,Studio/Single
+PROP_2005064014733,ensuite,Leicester LE1,115.0,1,1.0,https://amberstudent.com/places/pennine-house-leicester-2005064014733,Student Accommodation,Rental,Budget,Studio/Single
+PROP_2106166153995,ensuite,Leicester LE1,114.0,1,1.0,https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995,Student Accommodation,Rental,Budget,Studio/Single
+PROP_1809051412099,studio,Leicester LE2,145.0,1,1.0,https://amberstudent.com/places/the-summit-leicester-1809051412099,Student Accommodation,Rental,Mid-range,Studio/Single
+PROP_2103176973356,ensuite,Leicester LE2,125.0,1,1.0,https://amberstudent.com/places/queens-court-leicester-2103176973356,Student Accommodation,Rental,Mid-range,Studio/Single
+PROP_1809051480931,ensuite,Leicester LE2,105.0,1,1.0,https://amberstudent.com/places/ben-russell-court-leicester-1809051480931,Student Accommodation,Rental,Budget,Studio/Single
+PROP_1809053229645,studio,Leicester LE3,159.0,1,1.0,https://amberstudent.com/places/code-students-leicester-1809053229645,Student Accommodation,Rental,Mid-range,Studio/Single
+PROP_1809059521741,ensuite,Leicester LE3,129.0,1,1.0,https://amberstudent.com/places/merlin-heights-leicester-1809059521741,Student Accommodation,Rental,Mid-range,Studio/Single
+PROP_AMBER_MCR_01,ensuite,Manchester M13,160.0,1,1.0,https://amberstudent.com/places/search/manchester-1811053420456,Student Accommodation,Rental,Mid-range,Studio/Single
+PROP_AMBER_LDN_01,studio,London WC1,240.0,1,1.0,https://amberstudent.com/places/search/london-1811051515281,Student Accommodation,Rental,Premium,Studio/Single
+PROP_AMBER_BRM_01,ensuite,Birmingham B1,135.0,1,1.0,https://amberstudent.com/places/search/birmingham-1811052601728,Student Accommodation,Rental,Mid-range,Studio/Single
+PROP_AMBER_LDS_01,studio,Leeds LS6,140.0,1,1.0,https://amberstudent.com/places/search/leeds-1811055811329,Student Accommodation,Rental,Mid-range,Studio/Single
+PROP_AMBER_LEI_01,ensuite,"City Centre, Leicester LE1",115.0,1,1.0,https://amberstudent.com/places/search/leicester-1811058253133,Student Accommodation,Rental,Budget,Studio/Single
+PROP_ZOOPLA_LDN_01,apartment,"Central, London",520000.0,2,2.0,https://www.zoopla.co.uk/to-rent/property/london,Residential,Sale,Premium,Small
+PROP_ZOOPLA_MCR_01,apartment,"Central, Manchester",280000.0,2,1.0,https://www.zoopla.co.uk/to-rent/property/manchester,Residential,Sale,Mid-range,Small
+PROP_ZOOPLA_LEI_01,house,"Clarendon Park, Leicester",260000.0,3,2.0,https://www.zoopla.co.uk/to-rent/property/leicester,Residential,Sale,Mid-range,Medium
+PROP_ZOOPLA_BRS_01,apartment,"City Centre, Bristol",310000.0,2,1.0,https://www.zoopla.co.uk/to-rent/property/bristol,Residential,Sale,Mid-range,Small
+PROP_OPENRENT_LDN_01,apartment,"Central, London",350000.0,1,1.0,https://www.openrent.co.uk/properties-to-rent/london,Residential,Sale,Mid-range,Studio/Single
+PROP_OPENRENT_LEI_01,house,"West End, Leicester",190000.0,3,1.0,https://www.openrent.co.uk/properties-to-rent/leicester,Residential,Sale,Budget,Medium
+MOCK_COLLECT_76313,townhouse,"Central, Manchester",449000.0,5,4.0,https://www.rightmove.co.uk/property-to-rent/Manchester.html,Residential,Sale,Mid-range,Large
+MOCK_COLLECT_86268,condo,"Central, Leicester",815000.0,5,4.0,https://amberstudent.com/places/search/leicester-1811058253133,Residential,Sale,Premium,Large
+MOCK_COLLECT_30850,ensuite,"Central, Birmingham",126.0,1,1.0,https://www.rightmove.co.uk/property-to-rent/Birmingham.html,Student Accommodation,Rental,Mid-range,Studio/Single
+MOCK_COLLECT_52649,studio,"Central, Leicester",519000.0,0,1.0,https://amberstudent.com/places/search/leicester-1811058253133,Student Accommodation,Sale,Premium,Studio/Single
+MOCK_PROP_M4_24081,villa,"High Street, Leicester",396000.0,3,2.0,https://amberstudent.com/places/search/leicester-1811058253133,Residential,Sale,Mid-range,Medium
+MOCK_PROP_M4_82854,duplex,"High Street, London",518000.0,1,1.0,https://www.zoopla.co.uk/to-rent/property/london,Residential,Sale,Premium,Studio/Single
+MOCK_PROP_M4_65680,ensuite,"High Street, Leicester",117.0,4,3.0,https://amberstudent.com/places/search/leicester-1811058253133,Student Accommodation,Rental,Budget,Large
+MOCK_PROP_M4_84807,house,"High Street, Cardiff",343000.0,1,1.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html,Residential,Sale,Mid-range,Studio/Single
+MOCK_COLLECT_19334,apartment,"Central, Leeds",556000.0,5,4.0,https://amberstudent.com/places/search/leeds-1811055811329,Residential,Sale,Premium,Large
+MOCK_COLLECT_40368,ensuite,"Central, Leeds",114.0,1,1.0,https://amberstudent.com/places/search/leeds-1811055811329,Student Accommodation,Rental,Budget,Studio/Single
+MOCK_COLLECT_11663,ensuite,"Central, Manchester",126.0,2,1.0,https://www.rightmove.co.uk/property-to-rent/Manchester.html,Student Accommodation,Rental,Mid-range,Small
+MOCK_COLLECT_68770,apartment,"Central, Leicester",627000.0,5,4.0,https://amberstudent.com/places/search/leicester-1811058253133,Residential,Sale,Premium,Large
+MOCK_PROP_M4_92041,ensuite,"High Street, London",189.0,1,1.0,https://www.zoopla.co.uk/to-rent/property/london,Student Accommodation,Rental,Premium,Studio/Single
+MOCK_PROP_M4_83836,apartment,"High Street, Cardiff",752000.0,4,3.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html,Residential,Sale,Premium,Large
+MOCK_PROP_M4_70118,ensuite,"High Street, Oxford",161.0,2,1.0,https://www.rightmove.co.uk/property-to-rent/Oxford.html,Student Accommodation,Rental,Mid-range,Small
+MOCK_PROP_M4_58060,ensuite,"High Street, Manchester",218.0,4,3.0,https://www.zoopla.co.uk/to-rent/property/manchester,Student Accommodation,Rental,Premium,Large
