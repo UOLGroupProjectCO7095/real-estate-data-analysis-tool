@@ -1,4 +1,4 @@
-"""Unit tests for User Story 1: Property Record Validation."""
+"""Unit tests for User Story 1: Property Record Validation (4 test cases)."""
 
 import unittest
 
@@ -31,67 +31,58 @@ def valid_record(**overrides):
 
 
 class TestUS1AC1RequiredFields(unittest.TestCase):
-    def test_complete_record_has_no_errors(self):
+    def test_required_fields_present_missing_and_non_dict(self):
         self.assertEqual(validate_required_fields(valid_record()), [])
 
-    def test_missing_and_empty_fields_reported(self):
         record = valid_record(location="   ")
         del record["price"]
         errors = validate_required_fields(record)
         self.assertIn("missing required field: location", errors)
         self.assertIn("missing required field: price", errors)
 
-    def test_non_dict_record(self):
         self.assertEqual(validate_required_fields(None), ["record must be a dictionary"])
 
 
 class TestUS1AC2Price(unittest.TestCase):
-    def test_valid_prices(self):
-        for price in (450000, 115.0, "250000", " 1 "):
+    def test_price_numeric_positive_and_boundaries(self):
+        for price in (450000, 115.0, "250000", " 1 ", 1, 100_000_000):
             self.assertIsNone(validate_price(price), price)
 
-    def test_zero_and_negative(self):
         self.assertIn("greater than zero", validate_price(0))
         self.assertIn("greater than zero", validate_price("-5000"))
-
-    def test_non_numeric(self):
         self.assertIn("numeric", validate_price("abc"))
         self.assertIn("numeric", validate_price(True))
-
-    def test_boundaries(self):
-        self.assertIsNone(validate_price(100_000_000))
         self.assertIsNotNone(validate_price(100_000_001))
-        self.assertIsNone(validate_price(1))
         self.assertIsNotNone(validate_price(0.5))
 
 
 class TestUS1AC3Formats(unittest.TestCase):
-    def test_property_id(self):
+    def test_property_id_type_location_rooms_and_url_formats(self):
         self.assertIsNone(validate_property_id("PROP_AMBER_LDN_01"))
         self.assertIsNotNone(validate_property_id("1BAD"))
         self.assertIsNotNone(validate_property_id("P"))
 
-    def test_property_type(self):
         self.assertIsNone(validate_property_type("Apartment"))
         self.assertIsNotNone(validate_property_type("castle"))
 
-    def test_location(self):
         self.assertIsNone(validate_location("Leicester LE1"))
         self.assertIsNotNone(validate_location("123"))
 
-    def test_room_counts(self):
         self.assertIsNone(validate_room_count("0", "bedrooms"))
         self.assertIsNotNone(validate_room_count("1.5", "bedrooms"))
         self.assertIsNone(validate_room_count("1.5", "bathrooms"))
         self.assertIsNotNone(validate_room_count("1.3", "bathrooms"))
 
-    def test_url(self):
         self.assertIsNone(validate_listing_url("https://amberstudent.com/places/x-123"))
         self.assertIsNotNone(validate_listing_url("not-a-url"))
 
 
-class TestUS1AC4AndAC5(unittest.TestCase):
-    def test_split_dataset_and_report(self):
+class TestUS1AC4AndAC5DatasetSplitAndReport(unittest.TestCase):
+    def test_validate_record_split_dataset_and_report(self):
+        single = validate_record(valid_record())
+        self.assertTrue(single["is_valid"])
+        self.assertEqual(single["errors"], [])
+
         records = [valid_record(), valid_record(property_id="", price="0"), "not a dict"]
         valid, invalid = validate_records(records)
         self.assertEqual(len(valid), 1)

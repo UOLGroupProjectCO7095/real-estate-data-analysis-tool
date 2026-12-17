@@ -1,4 +1,4 @@
-"""Unit tests for User Story 2: Duplicate Property Detection."""
+"""Unit tests for User Story 2: Duplicate Property Detection (4 test cases)."""
 
 import unittest
 
@@ -29,27 +29,27 @@ def rec(**overrides):
 
 
 class TestUS2Duplicates(unittest.TestCase):
-    def test_exact_duplicate(self):
+    def test_exact_and_property_id_duplicates(self):
         self.assertTrue(is_exact_duplicate(rec(), rec(location="  manchester   SOUTH ")))
         self.assertFalse(is_exact_duplicate(rec(), rec(price="320001")))
-
-    def test_id_duplicate(self):
         self.assertTrue(is_id_duplicate(rec(), rec(price="1")))
         self.assertFalse(is_id_duplicate(rec(property_id=""), rec(property_id="")))
 
-    def test_url_duplicate(self):
+    def test_url_normalisation_and_url_duplicates(self):
         self.assertEqual(
             normalise_url("HTTP://WWW.RIGHTMOVE.CO.UK/property-to-rent/London.html/?ref=1#top"),
             "rightmove.co.uk/property-to-rent/london.html",
         )
-        self.assertTrue(is_url_duplicate(rec(), rec(listing_url="rightmove.co.uk/property-to-rent/manchester.html/")))
+        self.assertTrue(
+            is_url_duplicate(rec(), rec(listing_url="rightmove.co.uk/property-to-rent/manchester.html/"))
+        )
 
-    def test_attribute_duplicate(self):
+    def test_attribute_duplicates(self):
         self.assertTrue(is_attribute_duplicate(rec(), rec(property_id="X1", price="£320,000", listing_url="")))
         self.assertTrue(is_attribute_duplicate(rec(), rec(price="320k")))
         self.assertFalse(is_attribute_duplicate(rec(), rec(bedrooms="4")))
 
-    def test_find_remove_and_report(self):
+    def test_find_remove_duplicates_and_report(self):
         records = [
             rec(),
             rec(),
