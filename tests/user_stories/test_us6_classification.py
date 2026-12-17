@@ -1,4 +1,4 @@
-"""Unit tests for User Story 6: Property Category Classification.
+"""Unit tests for User Story 6: Property Category Classification (4 test cases).
 
 Covers all 4 Acceptance Criteria (no duplicates):
 1. Identify property types from property records.
@@ -47,7 +47,7 @@ class TestUS6AC2ClassifyHousesFlatsApartments(unittest.TestCase):
 
 
 class TestUS6AC3AssignCorrectCategory(unittest.TestCase):
-    def test_assigns_category_and_bands_without_mutating_input(self):
+    def test_assigns_category_bands_and_summary_without_mutating_input(self):
         record = {"property_id": "P1", "property_type": "house", "price": 320000, "bedrooms": 3}
         snapshot = copy.deepcopy(record)
         result = classify_property(record)
@@ -57,7 +57,6 @@ class TestUS6AC3AssignCorrectCategory(unittest.TestCase):
         self.assertEqual(result["price_band"], "Mid-range")
         self.assertEqual(result["size_band"], "Medium")
 
-    def test_listing_price_size_bands_and_summary_report(self):
         self.assertEqual(classify_listing_type(115), "Rental")
         self.assertEqual(classify_price_band(115), "Budget")
         self.assertEqual(classify_price_band(1_200_000), "Luxury")
