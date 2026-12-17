@@ -38,6 +38,7 @@ from src.data_cleaning import (
     validate_student_property_record,
 )
 from src.data_collection import fetch_raw_collected_data, generate_mock_collected_properties
+from src.properties.property_menu import PROPERTY_HANDLERS, PROPERTY_MENU
 from src.property_search import generate_mock_member4_properties
 from src.user_stories.__main__ import run_pipeline as run_user_stories_pipeline
 from src.user_stories.us4_property_data_cleaning import (
@@ -770,9 +771,9 @@ MAIN_MENU = """
   14. Compare Two Properties             (side-by-side)
   15. Run Automated Quality Tests        (36 US tests & coverage)
   16. View Overall Summary & Reports     (dashboard & pipeline)
-
+""" + PROPERTY_MENU + """
   ----------------------------------------------------------
-  17. Exit
+  26. Exit
 ============================================================
 """
 
@@ -793,21 +794,22 @@ MENU_HANDLERS = {
     "14": handle_compare_property_records,
     "15": handle_run_data_processing_test_suites,
     "16": handle_view_data_processing_summary_and_reports,
+    **PROPERTY_HANDLERS,
 }
 
 
 def main() -> None:
     while True:
         print(MAIN_MENU, flush=True)
-        choice = input("  Enter your choice (1-17): ").strip()
-        if choice in ("17", "0"):
+        choice = input("  Enter your choice (1-26): ").strip()
+        if choice in ("26", "0"):
             print("\nExiting Data Processing Module. Goodbye!")
             break
         handler = MENU_HANDLERS.get(choice)
         if handler:
             handler()
         else:
-            print("[!] Invalid option. Please select a number between 1 and 17.")
+            print("[!] Invalid option. Please select a number between 1 and 26.")
 
 
 if __name__ == "__main__":

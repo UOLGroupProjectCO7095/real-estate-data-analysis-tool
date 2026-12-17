@@ -8,19 +8,19 @@ The following table shows the results obtained from both estimation models.
 Parameter-COCOMO I-COCOMO II
 Project Size-4 KLOC-4 KSLOC
 Project Mode-Organic-Early Design
-Estimated Effort-10.29 Person-Months-13.52 Person-Months
-Development Time-6.06 Months-8.49 Months
-Average Team Size-1.70 Persons-1.59 Persons
+Estimated Effort-10.29 Person-Months-13.50 Person-Months
+Development Time-6.06 Months-8.40 Months
+Average Team Size-1.70 Persons-1.61 Persons
 We have taken project size of 4 KLOC (4 KSLOC) is an assumed value used for this estimation code, rather than the measurement code. 
 3. Differences Between the Two Models
 COCOMO I is a relatively straightforward model. It uses the estimated project size and development mode to calculate the effort and time required. For our project, the Organic mode was selected because the software has manageable requirements and functionality.
 COCOMO II provides a more detailed approach to estimation. In addition to project size, it considers factors such as team capability, project complexity, development environment and personnel experience.
 This means COCOMO II takes more project conditions compare to COCOMO I in account of when estimating the development effort.
 4. Discussion of the Results
-From the calculations, COCOMO we have estimated the development effort at 10.29 person-months, while COCOMO II estimated 13.52 person-months.
+From the calculations, COCOMO we have estimated the development effort at 10.29 person-months, while COCOMO II estimated 13.50 person-months.
 The COCOMO II estimate is higher because it uses a different estimation approach and considers additional project-related factors.
 
-The estimated development time also differs. COCOMO, it gives approximately 6.06 months, whereas COCOMO II gives approximately 8.49 months.
+The estimated development time also differs. COCOMO, it gives approximately 6.06 months, whereas COCOMO II gives approximately 8.40 months.
 The results show that the choice of estimation model can influence the predicted effort and development time. However, both results are estimates rather than exact predictions of how long the project will take.
 5. Limitations of the Estimation
 One limitation of this estimation is that the project size was assumed to be 4 KLOC instead of being calculated from the actual source code.
@@ -32,3 +32,19 @@ COCOMO we  provided a simpler calculation, while COCOMO II considered additional
 For this estimation, COCOMO II produced a higher effort and development time estimate than COCOMO I.
 Using both models helped me understand how software development effort can be estimated in different ways and why it is important to consider project characteristics when planning software development.
 These estimates provide an initial understanding of the resources required for the project. They should not be treated as the actual time taken to complete our three Scrum sprints.
+
+## 7. Re-estimate with the measured code size
+
+The 4 KLOC above was an assumption. On 17 December 2026 the code on `main`, with the completed
+Properties module added, was counted: `main.py`, `run_tests_with_coverage.py` and everything in
+`src/`, without blank lines, comments, docstrings or tests. The result was **5,343 lines (5.343 KLOC)**,
+of which the Properties module is 313.
+
+| Result | COCOMO I, 4 KLOC | COCOMO I, 5.343 KLOC | COCOMO II, 4 KLOC | COCOMO II, 5.343 KLOC |
+|---|---:|---:|---:|---:|
+| Effort (person-months) | 10.29 | 13.94 | 13.50 | 18.56 |
+| Development time (months) | 6.06 | 6.80 | 8.40 | 9.29 |
+| Average team size | 1.70 | 2.05 | 1.61 | 2.00 |
+
+The formulas and ratings are unchanged, so the whole increase comes from the size. Data Collection and
+Analytics are not fully merged yet, so the count should be repeated on the final version.

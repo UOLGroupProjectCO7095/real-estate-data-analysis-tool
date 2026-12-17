@@ -16,7 +16,7 @@ def create_test_file(tmp_path, monkeypatch):
         "listing_url"
     ]
     with open(test_file, "w", newline="", encoding ="utf-8") as f:
-         writer = csv.DictWriter (f, fieldnames=fields, delimiter="\t")
+         writer = csv.DictWriter (f, fieldnames=fields)
          writer.writeheader()
     monkeypatch.setattr(pm,"CSV_FILE", test_file)
 

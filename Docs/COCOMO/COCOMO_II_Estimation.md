@@ -95,7 +95,7 @@ Then we can calculate the correct effort multiplier (EM) estimated effort is EM 
 Using the COCOMO II formula:
 PM = 2.94 × (KSLOC)^E × EM
 PM = 2.94 × (4)^1.0997 × 1.00
-Estimated Effort ≈ 13.52 Person-Months
+Estimated Effort ≈ 13.50 Person-Months
 8. Development Time Estimation
 For this initial estimation, the COCOMO II schedule equation is:
 TDEV = 3.67 × (PM)^F
@@ -104,22 +104,22 @@ F = 0.28 + 0.2 × (E - 0.91)
 F = 0.28 + 0.2 × (1.0997 - 0.91)
 F = 0.31794
 Therefore:
-TDEV = 3.67 × (13.52)^0.31794
-Estimated Development Time ≈ 8.49 Months
+TDEV = 3.67 × (13.50)^0.31794
+Estimated Development Time ≈ 8.40 Months
 9. Average Team Size
 Average Team Size = Effort / Development Time
-Average Team Size = 13.52 / 8.49
-Average Team Size ≈ 1.59 Persons
+Average Team Size = 13.50 / 8.40
+Average Team Size ≈ 1.61 Persons
 10. Final Estimation Results
 Parameter	Estimated Result
 Project Size	4 KSLOC
 Scale Exponent	1.0997
 Effort Multiplier	1.00
-Estimated Effort	13.52 Person-Months
-Development Time	8.49 Months
-Average Team Size	1.59 Persons
+Estimated Effort	13.50 Person-Months
+Development Time	8.40 Months
+Average Team Size	1.61 Persons
 11. Conclusion
 Using the COCOMO II model, I estimated the effort and development time for our Real Estate Data Collection and Analysis Tool.
-Based on the assumed project size of 4 KSLOC and the selected nominal ratings, the estimated development effort is approximately 13.52 person-months. The estimated development time is around 8.49 months.
+Based on the assumed project size of 4 KSLOC and the selected nominal ratings, the estimated development effort is approximately 13.50 person-months. The estimated development time is around 8.40 months.
 This model considers additional project factors compared with COCOMO I, which helps provide a more detailed estimation. However, the results depend on the assumptions made for project size, scale factors and effort multipliers.
 These estimates will be compared with the COCOMO results to understand the differences between the two models.
