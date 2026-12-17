@@ -1,0 +1,11 @@
+suite,statement_coverage,branch_coverage
+All suites,100.0,100.0
+Boundary value,33.5,34.3
+Category partition,36.5,29.6
+Equivalence partitioning,65.0,65.7
+Random testing,60.8,58.3
+Branch coverage,100.0,100.0
+Concolic testing,26.2,21.3
+Path coverage,41.8,33.3
+Statement coverage,100.0,100.0
+Symbolic execution,19.8,14.8

@@ -139,7 +139,27 @@ The calculations are based on the original activity estimates and predecessor re
 | BB | 2.00 | 79.33 | 81.33 | 79.33 | 81.33 | 0.00 |
 Activities on the critical path have zero total slack. This means that delaying one of these activities may also delay the project.
 
-The final critical path, project duration and slack values will be recorded after checking the activity dependencies and completing the calculations.
+The critical path, duration and slack values were recalculated from PERT_Activities.csv on 17 December 2026 and match the table above.
+
+### Comparison with the project calendar
+
+The calculated duration is 81.33 working days, but 23 November 2026 to 4 January 2027 contains only 31 weekdays, before holidays are removed. The plan therefore cannot be completed at the estimated durations, even with parallel work, because 81.33 days is the longest chain of dependent activities. To meet the deadline the team has to shorten critical activities, start some before their predecessors are finished, or reduce the scope.
+
+### Properties activities (Member 4)
+
+Activities V to AD have 32.5 to 65.33 days of slack, so none of them is on the critical path.
+
+| Activity | User story | Function | Slack (days) |
+|---|---|---|---:|
+| V Property Registration | US-4.1 | `register_property` | 32.50 |
+| W Property Information Retrieval | US-4.2 | `get_property` | 32.50 |
+| X Property Record Updating | US-4.3 | `update_property` | 65.33 |
+| Y Property Record Deletion | US-4.4 | `delete_property` | 65.33 |
+| Z Property Search | US-4.5 | `search_properties` | 32.50 |
+| AA Location Based Filtering | US-4.6 | `filter_by_location` | 32.50 |
+| AB Price Based Filtering | US-4.7 | `filter_by_price` | 32.50 |
+| AC Property Type Filtering | US-4.8 | `filter_by_type` | 32.50 |
+| AD Property Sorting and Comparison | US-4.9 | `sort_properties`, `compare_properties` | 32.50 |
 
 ## Assumptions
 
