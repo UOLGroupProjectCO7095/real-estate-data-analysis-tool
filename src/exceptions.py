@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/exceptions.py
 # Purpose: Defines domain exceptions for Sprint 01 (US1-US3), Sprint 02 (US1-US3),
-#          and Sprint 03 (US1: Collection Scheduling, US2: Collection Error Handling).
+#          and Sprint 03 (US1: Scheduling, US2: Error Handling, US3: History Tracking).
 # ==============================================================================
 
 """Domain exceptions for property data source management."""
@@ -69,3 +69,9 @@ class ScheduleError(DataSourceError):
 # Raised when failure logs, retry configuration, or retrying failed tasks cannot proceed.
 class CollectionRetryError(DataSourceError):
     """Raised when retrying or managing failed collection records fails."""
+
+
+# --- Collection History Exceptions (Sprint 03 - User Story 3) ---
+# Raised when collection history records, filters, or JSON storage fail validation.
+class CollectionHistoryError(DataSourceError):
+    """Raised when recording or querying property collection history fails."""

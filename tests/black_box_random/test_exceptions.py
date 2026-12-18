@@ -16,7 +16,7 @@ _pynguin_tracked = _pynguin_weakref.WeakSet()
 
 def _pynguin_deterministic_seed(self, x=None):
     if x is None:
-        x = 1797625817529960000
+        x = 1797629048285552200
     elif type(x).__hash__ is object.__hash__:
         x = f"{type(x).__module__}.{type(x).__name__}"
     _pynguin_orig_seed(self, x)
@@ -42,24 +42,18 @@ def _pynguin_restore_random():
 @pytest.fixture(autouse=True)
 def _pynguin_seed_random():
     _pynguin_random.Random.seed = _pynguin_deterministic_seed
-    _pynguin_random.seed(1797625817529960000)
+    _pynguin_random.seed(1797629048285552200)
     _pynguin_instances = getattr(
         _pynguin_random.Random.seed, "__pynguin_instances__", None
     )
     if _pynguin_instances is not None:
         for _inst in list(_pynguin_instances):
-            _inst.seed(1797625817529960000)
+            _inst.seed(1797629048285552200)
     yield
     _pynguin_random.Random.seed = _pynguin_orig_seed
 
 
 def test_0():
-    var_0 = [
-        False,
-        False,
-        "thurs.Missing Prices     : .Destination CSV path (defaults to updating --input-csv)..Missing Locations  : ",
-        0,
-        False,
-    ]
-    var_1 = exceptions_.SourceNotFoundError(*var_0)
-    assert isinstance(var_1, exceptions_.SourceNotFoundError)
+    var_0 = [-416.02]
+    var_1 = exceptions_.DataSourceError(*var_0)
+    assert isinstance(var_1, exceptions_.DataSourceError)

@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/__init__.py
-# Purpose: Marks src as a Python package and exports Sprint 01 (US1-US3),
-#          Sprint 02 (US1-US3), and Sprint 03 (US1: Scheduling, US2: Error Handling) APIs.
+# Purpose: Marks src as a Python package and exports Sprint 01 (US1-US3), Sprint 02
+#          (US1-US3), and Sprint 03 (US1: Scheduling, US2: Error Handling, US3: History).
 # ==============================================================================
 
 """Real Estate Data Collection and Analysis Tool - Source Package."""
@@ -22,6 +22,16 @@ from src.collection_error_handler import (
     format_managed_collection_report,
     format_retry_report,
     run_collection_with_error_handling,
+)
+from src.collection_history import (
+    VALID_ACTIVITY_TYPES,
+    VALID_HISTORY_STATUSES,
+    CollectionHistoryEntry,
+    CollectionHistoryManager,
+    JsonCollectionHistoryRepository,
+    format_collection_history_details,
+    format_collection_history_report,
+    format_collection_history_table,
 )
 from src.collection_scheduler import (
     CollectionSchedule,
@@ -69,6 +79,7 @@ from src.data_collection import (
 from src.data_sources import DataSource, DataSourceManager, SourceRepository, SourceType
 from src.exceptions import (
     CollectionError,
+    CollectionHistoryError,
     CollectionRetryError,
     DataSourceError,
     DuplicateSourceError,
@@ -141,6 +152,9 @@ __all__ = [
     "CollectionError",
     "CollectionErrorManager",
     "CollectionFailureRecord",
+    "CollectionHistoryEntry",
+    "CollectionHistoryError",
+    "CollectionHistoryManager",
     "CollectionResult",
     "CollectionRetryError",
     "CollectionSchedule",
@@ -156,6 +170,7 @@ __all__ = [
     "InvalidCsvFileError",
     "InvalidSourceDataError",
     "JsonCollectionErrorRepository",
+    "JsonCollectionHistoryRepository",
     "JsonScheduleRepository",
     "JsonSourceRepository",
     "LOCATION_FIELD_ALIASES",
@@ -185,7 +200,9 @@ __all__ = [
     "SpecificationExtractionError",
     "SpecificationExtractionResult",
     "SpecificationIssue",
+    "VALID_ACTIVITY_TYPES",
     "VALID_FAILURE_STATUSES",
+    "VALID_HISTORY_STATUSES",
     "append_properties_csv",
     "check_required_columns",
     "classify_collection_error",
@@ -213,6 +230,9 @@ __all__ = [
     "fetch_raw_collected_data",
     "format_clear_error_message",
     "format_collection_errors_report",
+    "format_collection_history_details",
+    "format_collection_history_report",
+    "format_collection_history_table",
     "format_collection_report",
     "format_extracted_price",
     "format_imported_records_table",

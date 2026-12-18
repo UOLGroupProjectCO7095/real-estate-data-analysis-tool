@@ -1,8 +1,7 @@
 # ==============================================================================
 # File: src/cli.py
 # Purpose: Provides CLI subcommands and interactive console handlers for Sprint 01 (US1-US3),
-#          Sprint 02 (US1: Price, US2: Location, US3: Spec Extraction), and Sprint 03
-#          (US1: Collection Scheduling, US2: Collection Error Handling).
+#          Sprint 02 (US1-US3), and Sprint 03 (US1: Scheduling, US2: Error Handling, US3: History).
 # ==============================================================================
 
 """Command-line and interactive interface for Property Data Source Management."""
@@ -23,6 +22,13 @@ from src.collection_error_handler import (
     format_retry_report,
     run_collection_with_error_handling,
 )
+from src.collection_history import (
+    VALID_ACTIVITY_TYPES,
+    CollectionHistoryManager,
+    JsonCollectionHistoryRepository,
+    format_collection_history_details,
+    format_collection_history_report,
+)
 from src.collection_scheduler import (
     CollectionScheduler,
     JsonScheduleRepository,
@@ -37,6 +43,7 @@ from src.data_sources import DataSourceManager, SourceType
 from src.exceptions import DataSourceError
 from src.file_storage import (
     DEFAULT_COLLECTION_ERRORS_PATH,
+    DEFAULT_COLLECTION_HISTORY_PATH,
     DEFAULT_PROPERTIES_CSV_PATH,
     DEFAULT_SCHEDULES_PATH,
     DEFAULT_STORAGE_PATH,
@@ -78,6 +85,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=f"Path to JSON collection error log file (default: {DEFAULT_COLLECTION_ERRORS_PATH})",
+    )
+    parser.add_argument(
+        "--history-storage",
+        type=Path,
+        default=None,
+        help=f"Path to JSON collection history file (default: {DEFAULT_COLLECTION_HISTORY_PATH})",
     )
 
     subparsers = parser.add_subparsers(dest="command")
@@ -462,6 +475,53 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional specific failure ID/source name to dismiss (otherwise clears resolved entries).",
     )
 
+    # history-list (Sprint 03 - User Story 3: Collection History Tracking)
+    hist_list = subparsers.add_parser(
+        "history-list",
+        help="View previous property collection records, dates, times, and totals.",
+    )
+    hist_list.add_argument(
+        "--activity-type",
+        default="all",
+        choices=["all", *sorted(VALID_ACTIVITY_TYPES)],
+        help="Filter history by activity type (default: all).",
+    )
+    hist_list.add_argument(
+        "--status",
+        default="all",
+        choices=["all", "success", "partial", "failed"],
+        help="Filter history by completion status (default: all).",
+    )
+    hist_list.add_argument(
+        "--date-from",
+        default=None,
+        help="Optional inclusive start date YYYY-MM-DD.",
+    )
+    hist_list.add_argument(
+        "--date-to",
+        default=None,
+        help="Optional inclusive end date YYYY-MM-DD.",
+    )
+    hist_list.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Optional maximum number of recent records to display.",
+    )
+
+    # history-show
+    hist_show = subparsers.add_parser(
+        "history-show",
+        help="Display detailed information for one previous collection record.",
+    )
+    hist_show.add_argument("history_id", help="Collection history record ID.")
+
+    # history-clear
+    subparsers.add_parser(
+        "history-clear",
+        help="Clear all saved collection history records.",
+    )
+
     # interactive
     subparsers.add_parser("interactive", help="Launch interactive source management menu.")
 
@@ -540,9 +600,11 @@ def handle_run_automated_collection(
     target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
     input_fn: Callable[[str], str] = input,
     output_fn: Callable[[str], None] = print,
+    history_manager: CollectionHistoryManager | None = None,
 ) -> int:
     """Run automated property collection across configured sources and print a report."""
     mgr = manager or DataSourceManager()
+    hist_mgr = history_manager if history_manager is not None else CollectionHistoryManager()
     min_rel = _prompt_optional_float(
         "Minimum source reliability 0.0-1.0 (default 0.5): ",
         input_fn,
@@ -558,6 +620,7 @@ def handle_run_automated_collection(
             target_csv_path=target_csv_path,
             deduplicate=True,
         )
+        hist_mgr.record_collection_result(result, activity_type="automated_collection")
     except DataSourceError as exc:
         output_fn(f"\nError: {exc}")
         return 1
@@ -887,6 +950,84 @@ def handle_manage_collection_errors(
             output_fn("Invalid choice. Please enter a number from 1 to 6.")
 
 
+# --- Interactive Collection History Handler (Sprint 03 - User Story 3) ---
+# Standalone interactive handler for Sprint 03 US3, also callable from a shared main.py menu.
+def handle_view_collection_history(
+    history_manager: CollectionHistoryManager | None = None,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> int:
+    """Interactive menu for viewing previous property collection records, dates, times, and counts."""
+    hist_mgr = history_manager if history_manager is not None else CollectionHistoryManager()
+    sub_menu = (
+        "\n" + "=" * 70 + "\n"
+        "              PROPERTY COLLECTION HISTORY TRACKING (SPRINT 03)        \n"
+        + "=" * 70 + "\n"
+        "  1. View all previous collection records & totals\n"
+        "  2. Filter history by activity type\n"
+        "  3. Filter history by date range\n"
+        "  4. View full details of a collection record\n"
+        "  5. Clear collection history\n"
+        "  6. Return to main menu\n"
+        + "=" * 70
+    )
+
+    while True:
+        output_fn(sub_menu)
+        try:
+            sub_choice = input_fn("Select a history option (1-6): ").strip()
+        except EOFError:
+            return 0
+
+        if sub_choice == "1":
+            try:
+                entries = hist_mgr.list_history()
+                summary = hist_mgr.get_summary_stats()
+                output_fn("\n" + format_collection_history_report(entries, summary=summary))
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "2":
+            try:
+                act = input_fn(
+                    f"Activity type ({'/'.join(sorted(VALID_ACTIVITY_TYPES))}/all) [default: all]: "
+                ).strip() or "all"
+                entries = hist_mgr.list_history(activity_type=act)
+                output_fn("\n" + format_collection_history_report(entries))
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "3":
+            try:
+                d_from = input_fn("Start date (YYYY-MM-DD, optional): ").strip() or None
+                d_to = input_fn("End date (YYYY-MM-DD, optional): ").strip() or None
+                entries = hist_mgr.list_history(date_from=d_from, date_to=d_to)
+                output_fn("\n" + format_collection_history_report(entries))
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "4":
+            try:
+                hid = input_fn("Enter History ID: ")
+                entry = hist_mgr.get_history_entry(hid)
+                output_fn("\n" + format_collection_history_details(entry))
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "5":
+            try:
+                removed = hist_mgr.clear_history()
+                output_fn(f"\nCleared {removed} collection history record(s).")
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "6":
+            return 0
+
+        else:
+            output_fn("Invalid choice. Please enter a number from 1 to 6.")
+
+
 # --- Interactive Console Menu ---
 # Menu handler matching Member 2's main.py style for easy fusion into a shared main menu.
 def handle_manage_property_data_sources(
@@ -896,11 +1037,13 @@ def handle_manage_property_data_sources(
     target_csv_path: str | Path | None = None,
     scheduler: CollectionScheduler | None = None,
     error_manager: CollectionErrorManager | None = None,
+    history_manager: CollectionHistoryManager | None = None,
 ) -> int:
-    """Run an interactive menu loop for managing sources, CSV imports, collection, Sprint 02 extractors, scheduling, and errors."""
+    """Run an interactive menu loop for managing sources, imports, collection, Sprint 02 extractors, and Sprint 03 tools."""
     mgr = manager or DataSourceManager()
     sched_mgr = scheduler or CollectionScheduler()
     err_mgr = error_manager if error_manager is not None else CollectionErrorManager()
+    hist_mgr = history_manager if history_manager is not None else CollectionHistoryManager()
     resolved_csv_path = Path(target_csv_path) if target_csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH
     menu = (
         "\n" + "=" * 70 + "\n"
@@ -918,14 +1061,15 @@ def handle_manage_property_data_sources(
         " 10. Extract property specifications from collected data\n"
         " 11. Manage automated collection schedule\n"
         " 12. View & retry collection errors\n"
-        " 13. Exit\n"
+        " 13. View property collection history\n"
+        " 14. Exit\n"
         + "=" * 70
     )
 
     while True:
         output_fn(menu)
         try:
-            choice = input_fn("Select an option (1-13): ").strip()
+            choice = input_fn("Select an option (1-14): ").strip()
         except EOFError:
             output_fn("Exiting.")
             return 0
@@ -1037,6 +1181,7 @@ def handle_manage_property_data_sources(
                 target_csv_path=resolved_csv_path,
                 input_fn=input_fn,
                 output_fn=output_fn,
+                history_manager=hist_mgr,
             )
 
         elif choice == "8":
@@ -1082,11 +1227,18 @@ def handle_manage_property_data_sources(
             )
 
         elif choice == "13":
+            handle_view_collection_history(
+                history_manager=hist_mgr,
+                input_fn=input_fn,
+                output_fn=output_fn,
+            )
+
+        elif choice == "14":
             output_fn("Goodbye.")
             return 0
 
         else:
-            output_fn("Invalid choice. Please enter a number from 1 to 13.")
+            output_fn("Invalid choice. Please enter a number from 1 to 14.")
 
 
 # --- CLI Entry Point ---
@@ -1105,6 +1257,9 @@ def main(
     manager = DataSourceManager(JsonSourceRepository(args.storage))
     scheduler = CollectionScheduler(JsonScheduleRepository(args.schedule_storage))
     error_manager = CollectionErrorManager(JsonCollectionErrorRepository(args.error_storage))
+    history_manager = CollectionHistoryManager(
+        JsonCollectionHistoryRepository(args.history_storage)
+    )
 
     if args.command in (None, "interactive"):
         return handle_manage_property_data_sources(
@@ -1113,6 +1268,7 @@ def main(
             output_fn=output_fn,
             scheduler=scheduler,
             error_manager=error_manager,
+            history_manager=history_manager,
         )
 
     try:
@@ -1170,6 +1326,10 @@ def main(
                 target_csv_path=args.output_csv,
                 deduplicate=not args.allow_duplicates,
             )
+            history_manager.record_collection_result(
+                managed.collection_result,
+                activity_type="automated_collection",
+            )
             output_fn(format_managed_collection_report(managed))
             return 0
 
@@ -1179,6 +1339,8 @@ def main(
                 target_csv_path=args.output_csv,
                 persist=not args.no_save,
             )
+            if not args.no_save:
+                history_manager.record_csv_import(result)
             if args.no_save:
                 output_fn(
                     f"Validated {result.records_read} record(s) from '{result.source_path}'."
@@ -1257,6 +1419,13 @@ def main(
                     target_csv_path=args.output_csv,
                     persist_to_properties_csv=not args.no_save,
                 )
+                if record.collection_result is not None:
+                    history_manager.record_collection_result(
+                        record.collection_result,
+                        activity_type="scheduled_collection",
+                        notes=f"Schedule: {record.schedule_name}",
+                        collected_at=record.executed_at,
+                    )
                 output_fn(
                     f"Executed '{record.schedule_name}': {record.message} "
                     f"Next scheduled collection: {record.next_scheduled_at or 'None'}"
@@ -1270,6 +1439,14 @@ def main(
                 target_csv_path=args.output_csv,
                 persist_to_properties_csv=not args.no_save,
             )
+            for run in cycle.runs:
+                if run.collection_result is not None:
+                    history_manager.record_collection_result(
+                        run.collection_result,
+                        activity_type="scheduled_collection",
+                        notes=f"Schedule: {run.schedule_name}",
+                        collected_at=run.executed_at,
+                    )
             output_fn(format_scheduler_cycle_report(cycle))
             return 0
 
@@ -1293,6 +1470,8 @@ def main(
                     persist_to_properties_csv=not args.no_save,
                     max_retries_override=args.max_retries,
                 )
+                for outcome in batch.outcomes:
+                    history_manager.record_retry_outcome(outcome, collected_at=batch.retried_at)
                 output_fn(format_retry_report(batch))
                 return 0 if batch.failed_count == 0 else 1
             if not args.identifier:
@@ -1305,6 +1484,7 @@ def main(
                 persist_to_properties_csv=not args.no_save,
                 max_retries_override=args.max_retries,
             )
+            history_manager.record_retry_outcome(outcome)
             output_fn(f"{outcome.message} (status={outcome.status})")
             return 0 if outcome.succeeded else 1
 
@@ -1317,6 +1497,28 @@ def main(
             else:
                 cleared = error_manager.clear_resolved()
                 output_fn(f"Cleared {cleared} resolved failure record(s).")
+            return 0
+
+        if args.command == "history-list":
+            entries = history_manager.list_history(
+                activity_type=args.activity_type,
+                status=args.status,
+                date_from=args.date_from,
+                date_to=args.date_to,
+                limit=args.limit,
+            )
+            summary = history_manager.get_summary_stats()
+            output_fn(format_collection_history_report(entries, summary=summary))
+            return 0
+
+        if args.command == "history-show":
+            entry = history_manager.get_history_entry(args.history_id)
+            output_fn(format_collection_history_details(entry))
+            return 0
+
+        if args.command == "history-clear":
+            cleared = history_manager.clear_history()
+            output_fn(f"Cleared {cleared} collection history record(s).")
             return 0
     except DataSourceError as exc:
         err_out(f"Error: {exc}")
