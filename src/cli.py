@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/cli.py
-# Purpose: Provides CLI subcommands and an interactive console handler for User Story 1
-#          (Property Data Source Management) that plugs directly into the main project menu.
+# Purpose: Provides CLI subcommands and interactive console handlers for User Story 1
+#          (Property Data Source Management) and User Story 2 (CSV Data Importing).
 # ==============================================================================
 
 """Command-line and interactive interface for Property Data Source Management."""
@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 from typing import Callable, Sequence
 
+from src.csv_importer import format_imported_records_table, import_csv_file
 from src.data_collection import collect_from_registered_sources
 from src.data_sources import DataSourceManager, SourceType
 from src.exceptions import DataSourceError
@@ -150,6 +151,24 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"Target CSV path when --persist is set (default: {DEFAULT_PROPERTIES_CSV_PATH})",
     )
 
+    # import-csv (User Story 2: CSV Data Importing)
+    import_parser = subparsers.add_parser(
+        "import-csv",
+        help="Upload and import property records from a CSV file.",
+    )
+    import_parser.add_argument("file_path", help="Path to the CSV file to upload.")
+    import_parser.add_argument(
+        "--output-csv",
+        type=Path,
+        default=DEFAULT_PROPERTIES_CSV_PATH,
+        help=f"Target CSV storage path (default: {DEFAULT_PROPERTIES_CSV_PATH})",
+    )
+    import_parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Validate and display CSV rows without persisting to storage.",
+    )
+
     # interactive
     subparsers.add_parser("interactive", help="Launch interactive source management menu.")
 
@@ -190,32 +209,65 @@ def _prompt_optional_bool(
         output_fn("Please enter 'y'/'n' (or leave blank to keep current value).")
 
 
+# --- Interactive CSV Import Handler (User Story 2) ---
+# Standalone interactive handler for User Story 2, also callable from a shared main.py menu.
+def handle_import_csv_data(
+    target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> int:
+    """Prompt for a CSV file path, validate required columns, and import property records."""
+    try:
+        file_path = input_fn("Enter path to CSV file to upload: ")
+    except EOFError:
+        return 0
+
+    try:
+        result = import_csv_file(
+            file_path=file_path,
+            target_csv_path=target_csv_path,
+            persist=True,
+        )
+    except DataSourceError as exc:
+        output_fn(f"\nError: {exc}")
+        return 1
+
+    output_fn(
+        f"\nImported {result.records_imported} of {result.records_read} record(s) "
+        f"from '{result.source_path}' into '{result.target_path}'."
+    )
+    output_fn("\n" + format_imported_records_table(result.records))
+    return 0
+
+
 # --- Interactive Console Menu ---
 # Menu handler matching Member 2's main.py style for easy fusion into a shared main menu.
 def handle_manage_property_data_sources(
     manager: DataSourceManager | None = None,
     input_fn: Callable[[str], str] = input,
     output_fn: Callable[[str], None] = print,
+    target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
 ) -> int:
-    """Run an interactive menu loop for managing property data sources."""
+    """Run an interactive menu loop for managing property data sources and CSV imports."""
     mgr = manager or DataSourceManager()
     menu = (
         "\n" + "=" * 70 + "\n"
-        "              PROPERTY DATA SOURCE MANAGEMENT              \n"
+        "         PROPERTY DATA COLLECTION & SOURCE MANAGEMENT          \n"
         + "=" * 70 + "\n"
         "  1. Display available data sources\n"
         "  2. Add a property data source\n"
         "  3. Update a property data source\n"
         "  4. Remove an unwanted data source\n"
         "  5. View data source details\n"
-        "  6. Return / Exit\n"
+        "  6. Import property data from CSV file\n"
+        "  7. Exit\n"
         + "=" * 70
     )
 
     while True:
         output_fn(menu)
         try:
-            choice = input_fn("Select an option (1-6): ").strip()
+            choice = input_fn("Select an option (1-7): ").strip()
         except EOFError:
             output_fn("Exiting.")
             return 0
@@ -315,11 +367,18 @@ def handle_manage_property_data_sources(
                 output_fn(f"\nError: {exc}")
 
         elif choice == "6":
+            handle_import_csv_data(
+                target_csv_path=target_csv_path,
+                input_fn=input_fn,
+                output_fn=output_fn,
+            )
+
+        elif choice == "7":
             output_fn("Goodbye.")
             return 0
 
         else:
-            output_fn("Invalid choice. Please enter a number from 1 to 6.")
+            output_fn("Invalid choice. Please enter a number from 1 to 7.")
 
 
 # --- CLI Entry Point ---
@@ -397,6 +456,24 @@ def main(
                 target_csv_path=args.output_csv,
             )
             output_fn(f"Collected {len(records)} property records from reliable sources.")
+            return 0
+
+        if args.command == "import-csv":
+            result = import_csv_file(
+                file_path=args.file_path,
+                target_csv_path=args.output_csv,
+                persist=not args.no_save,
+            )
+            if args.no_save:
+                output_fn(
+                    f"Validated {result.records_read} record(s) from '{result.source_path}'."
+                )
+            else:
+                output_fn(
+                    f"Imported {result.records_imported} of {result.records_read} record(s) "
+                    f"from '{result.source_path}' into '{result.target_path}'."
+                )
+            output_fn(format_imported_records_table(result.records))
             return 0
     except DataSourceError as exc:
         err_out(f"Error: {exc}")

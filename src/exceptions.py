@@ -1,6 +1,7 @@
 # ==============================================================================
 # File: src/exceptions.py
-# Purpose: Defines domain exceptions for property data source validation and management.
+# Purpose: Defines domain exceptions for property data source management (User Story 1)
+#          and CSV file importing/validation (User Story 2).
 # ==============================================================================
 
 """Domain exceptions for property data source management."""
@@ -26,3 +27,9 @@ class DuplicateSourceError(DataSourceError):
 # Raised when a lookup, update, or removal targets an unknown source ID or name.
 class SourceNotFoundError(DataSourceError):
     """Raised when a requested data source cannot be found."""
+
+
+# --- CSV Import Exceptions (User Story 2) ---
+# Raised when an uploaded CSV file is missing, unreadable, malformed, or lacks required columns.
+class InvalidCsvFileError(DataSourceError):
+    """Raised when an uploaded CSV file is invalid or missing required columns."""

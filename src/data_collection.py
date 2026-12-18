@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/data_collection.py
 # Purpose: Implements Member 1 data collection hooks compatible with Member 2 (data_cleaning.py)
-#          and Member 4 (Property schema), backed by User Story 1 registered data sources.
+#          and Member 4 (Property schema), integrating User Story 1 sources and User Story 2 CSV imports.
 # ==============================================================================
 
 """Data Collection Module (Member 1 - Data Collection)."""
@@ -14,6 +14,7 @@ import random
 from typing import Any
 from urllib.parse import unquote, urlparse
 
+from src.csv_importer import CsvImportResult, import_csv_file
 from src.data_sources import DataSource, DataSourceManager, SourceType
 from src.file_storage import (
     DEFAULT_PROPERTIES_CSV_PATH,
@@ -96,6 +97,21 @@ def collect_from_registered_sources(
 
 
 # --- Member 2 / Member 4 Integration Hooks ---
+# User Story 2 hook: upload, validate required columns, read, and store property records from a CSV file.
+def import_csv_properties(
+    file_path: str | Path,
+    target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    *,
+    persist: bool = True,
+) -> CsvImportResult:
+    """Import property records from an uploaded CSV file into system storage."""
+    return import_csv_file(
+        file_path=file_path,
+        target_csv_path=target_csv_path,
+        persist=persist,
+    )
+
+
 # Production hook expected by Member 2 (src.data_cleaning.process_pipeline_records & main.py).
 def fetch_raw_collected_data(
     csv_path: str | Path | None = None,
