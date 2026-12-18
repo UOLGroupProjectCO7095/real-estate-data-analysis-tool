@@ -1,0 +1,28 @@
+property_id,property_type,location,price,bedrooms,bathrooms,listing_url
+PROP1001,apartment,London Central,450000,2,1.5,https://www.rightmove.co.uk/property-to-rent/London.html
+PROP1002,house,Manchester South,320000,3,2,https://www.rightmove.co.uk/property-to-rent/Manchester.html
+PROP1003,condo,Birmingham City,210000,1,1,https://www.rightmove.co.uk/property-to-rent/Birmingham.html
+PROP1004,villa,Surrey Green,850000,5,4,https://www.rightmove.co.uk/property-to-rent/Surrey.html
+PROP1005,studio,Bristol Centre,160000,0,1,https://www.rightmove.co.uk/property-to-rent/Bristol.html
+PROP1006,townhouse,Leeds West,220000,2,1,https://www.rightmove.co.uk/property-to-rent/Leeds.html
+PROP1007,house,Edinburgh Old Town,480000,4,3,https://www.rightmove.co.uk/property-to-rent/Edinburgh.html
+PROP1008,house,Glasgow East,195000,3,2,https://www.rightmove.co.uk/property-to-rent/Glasgow.html
+PROP1009,apartment,Cardiff Bay,300000,2,1,https://www.rightmove.co.uk/property-to-rent/Cardiff.html
+PROP1010,duplex,Liverpool Dock,275000,2,2,https://www.rightmove.co.uk/property-to-rent/Liverpool.html
+PROP1011,land,York Countryside,150000,0,0,https://www.rightmove.co.uk/property-to-rent/York.html
+PROP1012,apartment,Newcastle Centre,180000,1,1,https://www.rightmove.co.uk/property-to-rent/Newcastle-Upon-Tyne.html
+PROP_2005064014733,ensuite,Leicester LE1,115,1,1,https://amberstudent.com/places/pennine-house-leicester-2005064014733
+PROP_1809051412099,studio,Leicester LE2,145,1,1,https://amberstudent.com/places/the-summit-leicester-1809051412099
+PROP_AMBER_LDN_01,studio,London WC1,240,1,1,https://amberstudent.com/places/search/london-1811051515281
+PROP_ZOOPLA_BRS_01,flat,Bristol City Centre,310000,2,1,https://www.zoopla.co.uk/to-rent/property/bristol/
+PROP_COM_01,office,Leicester City Centre,1250000,0,2,https://www.rightmove.co.uk/commercial-property-for-sale/Leicester.html
+PROP1002,house,Manchester South,320000,3,2,https://www.rightmove.co.uk/property-to-rent/Manchester.html
+PROP2002,House,  manchester south ,"£320,000",3,2,HTTPS://WWW.RIGHTMOVE.CO.UK/property-to-rent/Manchester.html
+PROP2003,Flat,london central,450k,2,1.5,www.rightmove.co.uk/property-to-rent/London.html/
+PROP2004,  En-Suite ,leicester le1,£115,1 bed,1,https://amberstudent.com/places/pennine-house-leicester-2005064014733
+PROP2005,apartment,,250000,2,1,https://www.zoopla.co.uk/to-rent/property/london/
+PROP2006,house,Nottingham North,N/A,3,,https://www.openrent.co.uk/properties-to-rent/nottingham
+,studio,Coventry CV1,130,1,1,https://amberstudent.com/places/search/coventry
+PROP2008,castle,Oxford,-5000,two,1,not-a-url
+PROP2009,Semi Detached,sheffield s10,"1.2m",4,2,https://www.zoopla.co.uk/for-sale/property/sheffield/
+PROP2010,bungalow,Derby DE1,175000,null,1,https://www.rightmove.co.uk/property-for-sale/Derby.html
