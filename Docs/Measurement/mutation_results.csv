@@ -1,0 +1,143 @@
+function,line,operator,original_code,result
+load_properties,48,return None,return [{field: (row[field] or '').strip() for field in FIELDS} for row in reader],killed
+load_properties,45,comparison,field not in (reader.fieldnames or []),killed
+load_properties,45,and/or,reader.fieldnames or [],killed
+load_properties,49,and/or,row[field] or '',killed
+normalise,68,return None,return str(value).strip().lower(),killed
+parse_number,78,return None,return number if math.isfinite(number) else None,killed
+validate_property,107,return None,return errors,killed
+validate_property,88,return None,return errors,killed
+validate_property,90,remove not,not ID_PATTERN.fullmatch(str(property_data['property_id']).strip()),killed
+validate_property,92,comparison,normalise(property_data['property_type']) not in ALLOWED_PROPERTY_TYPES,killed
+validate_property,96,and/or,price is None or price <= 0,killed
+validate_property,99,and/or,bedrooms is None or bedrooms < 0 or bedrooms != int(bedrooms),killed
+validate_property,102,and/or,bathrooms is None or bathrooms < 0,killed
+validate_property,105,remove not,not URL_PATTERN.fullmatch(str(property_data['listing_url']).strip()),killed
+validate_property,85,and/or,str(property_data.get(field) or '').strip() == '' and property_data.get(field) != 0,killed
+validate_property,96,comparison,price is None,killed
+validate_property,96,comparison,price <= 0,killed
+validate_property,99,comparison,bedrooms is None,killed
+validate_property,99,comparison,bedrooms < 0,killed
+validate_property,99,comparison,bedrooms != int(bedrooms),killed
+validate_property,102,comparison,bathrooms is None,killed
+validate_property,102,comparison,bathrooms < 0,killed
+validate_property,85,comparison,str(property_data.get(field) or '').strip() == '',killed
+validate_property,85,comparison,property_data.get(field) != 0,killed
+validate_property,96,number + 1,0,killed
+validate_property,99,number + 1,0,killed
+validate_property,102,number + 1,0,killed
+validate_property,85,number + 1,0,killed
+validate_property,85,and/or,property_data.get(field) or '',killed
+clean_record,116,return None,return record,killed
+find_index,125,return None,return -1,killed
+find_index,123,comparison,normalise(record['property_id']) == wanted,killed
+find_index,124,return None,return index,killed
+find_index,125,number + 1,1,killed
+register_property,139,return None,return True,killed
+register_property,133,return None,return False,killed
+register_property,135,comparison,"find_index(properties, property_data['property_id']) != -1",killed
+register_property,136,return None,return False,killed
+register_property,139,True/False,True,killed
+register_property,133,True/False,False,killed
+register_property,136,True/False,False,killed
+register_property,135,number + 1,1,killed
+register_property_with_message,149,return None,return 'property not registered! property_id already exists',killed
+register_property_with_message,146,return None,return 'property not registered! ' + '; '.join(errors),killed
+register_property_with_message,148,return None,return 'property registered!',killed
+get_property,158,return None,return None if index == -1 else properties[index],killed
+get_property,158,comparison,index == -1,killed
+get_property,158,number + 1,1,killed
+update_property,178,return None,return True,killed
+update_property,165,and/or,not updated_data or 'property_id' in updated_data,killed
+update_property,166,return None,return False,killed
+update_property,168,return None,return False,killed
+update_property,171,comparison,index == -1,killed
+update_property,172,return None,return False,killed
+update_property,175,return None,return False,killed
+update_property,178,True/False,True,killed
+update_property,165,remove not,not updated_data,killed
+update_property,165,comparison,'property_id' in updated_data,killed
+update_property,166,True/False,False,killed
+update_property,168,True/False,False,killed
+update_property,172,True/False,False,killed
+update_property,175,True/False,False,killed
+update_property,167,comparison,field not in FIELDS,killed
+update_property,171,number + 1,1,killed
+delete_property,191,return None,return True,killed
+delete_property,187,comparison,index == -1,killed
+delete_property,188,return None,return False,killed
+delete_property,191,True/False,True,killed
+delete_property,188,True/False,False,killed
+delete_property,187,number + 1,1,killed
+search_properties,201,return None,"return [record for record in load_properties() if any((wanted in normalise(record[field]) for field in ('property_id', 'property_type', 'location')))]",killed
+search_properties,199,remove not,not wanted,killed
+search_properties,200,return None,return [],killed
+search_properties,203,comparison,wanted in normalise(record[field]),killed
+filter_by_location,215,return None,return [r for r in load_properties() if wanted in normalise(r['location'])],killed
+filter_by_location,213,remove not,not wanted,killed
+filter_by_location,214,return None,return [],killed
+filter_by_location,215,comparison,wanted in normalise(r['location']),killed
+check_price_range,228,return None,return True,killed
+check_price_range,222,and/or,minimum is not None and minimum < 0,killed
+check_price_range,223,return None,return False,killed
+check_price_range,224,and/or,maximum is not None and maximum < 0,killed
+check_price_range,225,return None,return False,killed
+check_price_range,226,and/or,minimum is not None and maximum is not None and (minimum > maximum),killed
+check_price_range,227,return None,return False,killed
+check_price_range,228,True/False,True,killed
+check_price_range,222,comparison,minimum is not None,killed
+check_price_range,222,comparison,minimum < 0,killed
+check_price_range,223,True/False,False,killed
+check_price_range,224,comparison,maximum is not None,killed
+check_price_range,224,comparison,maximum < 0,killed
+check_price_range,225,True/False,False,killed
+check_price_range,226,comparison,minimum is not None,killed
+check_price_range,226,comparison,maximum is not None,killed
+check_price_range,226,comparison,minimum > maximum,killed
+check_price_range,227,True/False,False,killed
+check_price_range,222,number + 1,0,killed
+check_price_range,224,number + 1,0,killed
+price_in_range,237,return None,return True,killed
+price_in_range,233,and/or,minimum is not None and price < minimum,killed
+price_in_range,234,return None,return False,killed
+price_in_range,235,and/or,maximum is not None and price > maximum,killed
+price_in_range,236,return None,return False,killed
+price_in_range,237,True/False,True,killed
+price_in_range,233,comparison,minimum is not None,killed
+price_in_range,233,comparison,price < minimum,killed
+price_in_range,234,True/False,False,killed
+price_in_range,235,comparison,maximum is not None,killed
+price_in_range,235,comparison,price > maximum,killed
+price_in_range,236,True/False,False,killed
+filter_by_price,249,return None,return matches,killed
+filter_by_price,242,remove not,"not check_price_range(minimum, maximum)",killed
+filter_by_price,247,and/or,"price is not None and price_in_range(price, minimum, maximum)",killed
+filter_by_price,247,comparison,price is not None,killed
+filter_by_type,257,return None,return [r for r in load_properties() if wanted and normalise(r['property_type']) == wanted],killed
+filter_by_type,257,and/or,wanted and normalise(r['property_type']) == wanted,killed
+filter_by_type,257,comparison,normalise(r['property_type']) == wanted,killed
+sort_properties,272,return None,return readable + unreadable,killed
+sort_properties,262,True/False,False,killed
+sort_properties,264,comparison,field not in FIELDS,killed
+sort_properties,267,comparison,field not in NUMERIC_FIELDS,killed
+sort_properties,268,return None,"return sorted(properties, key=lambda r: normalise(r[field]), reverse=descending)",killed
+sort_properties,269,comparison,parse_number(r[field]) is not None,killed
+sort_properties,270,comparison,parse_number(r[field]) is None,killed
+compare_prices,288,return None,return 'equal',killed
+compare_prices,282,comparison,(first < RENT_SALE_THRESHOLD) != (second < RENT_SALE_THRESHOLD),killed
+compare_prices,283,return None,return 'not comparable',killed
+compare_prices,284,comparison,first < second,killed
+compare_prices,285,return None,return 'first',killed
+compare_prices,286,comparison,first > second,killed
+compare_prices,287,return None,return 'second',killed
+compare_prices,282,comparison,first < RENT_SALE_THRESHOLD,killed
+compare_prices,282,comparison,second < RENT_SALE_THRESHOLD,killed
+compare_properties,303,return None,"return {'first': first, 'second': second, 'differences': [field for field in FIELDS[1:] if normalise(first[field]) != normalise(second[field])], 'cheaper': cheaper}",killed
+compare_properties,295,and/or,first is None or second is None,killed
+compare_properties,299,and/or,first_price is None or second_price is None,killed
+compare_properties,295,comparison,first is None,killed
+compare_properties,295,comparison,second is None,killed
+compare_properties,299,comparison,first_price is None,killed
+compare_properties,299,comparison,second_price is None,killed
+compare_properties,308,comparison,normalise(first[field]) != normalise(second[field]),killed
+compare_properties,307,number + 1,1,killed

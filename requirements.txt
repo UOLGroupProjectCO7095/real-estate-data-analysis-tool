@@ -1,0 +1,6 @@
+# The application itself only needs the Python standard library (Python 3.10 or newer).
+# These packages are for running the tests and drawing the measurement charts.
+pytest>=8.0
+pytest-cov>=5.0
+z3-solver>=4.12
+matplotlib>=3.8
