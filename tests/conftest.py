@@ -1,0 +1,27 @@
+# ==============================================================================
+# File: test/conftest.py
+# Purpose: Isolates working directory and default storage paths during Pynguin test runs
+#          so Data/data_sources.json and Data/properties.csv remain unmodified.
+# ==============================================================================
+
+"""Pytest isolation fixtures for Pynguin-generated tests."""
+
+import io
+import sys
+
+import pytest
+
+import src.data_collection as data_collection
+import src.file_storage as file_storage
+
+
+@pytest.fixture(autouse=True)
+def _isolate_pynguin_filesystem(tmp_path, monkeypatch):
+    """Run each Pynguin-generated test in a temporary directory with isolated Data paths."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(""))
+    isolated_sources = tmp_path / "Data" / "data_sources.json"
+    isolated_csv = tmp_path / "Data" / "properties.csv"
+    monkeypatch.setattr(file_storage, "DEFAULT_STORAGE_PATH", isolated_sources)
+    monkeypatch.setattr(file_storage, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
+    monkeypatch.setattr(data_collection, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)

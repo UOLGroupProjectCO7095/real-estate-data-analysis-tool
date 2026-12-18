@@ -1,0 +1,284 @@
+# ==============================================================================
+# File: tests/test_cli.py
+# Purpose: Verifies end-to-end CLI subcommands and the interactive console menu workflow.
+# ==============================================================================
+
+"""Unit tests for src.cli and the interactive management menu."""
+
+# --- Imports ---
+from pathlib import Path
+import tempfile
+import unittest
+
+from src.cli import (
+    handle_manage_property_data_sources,
+    handle_run_automated_collection,
+    main,
+)
+from src.data_sources import DataSourceManager
+from src.file_storage import JsonSourceRepository
+
+
+# --- CLI & Interactive Menu Test Suite ---
+class TestCli(unittest.TestCase):
+    # Provision a temporary JSON storage path and helper to invoke CLI commands.
+    def setUp(self) -> None:
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.storage_path = str(Path(self._tmpdir.name) / "data_sources.json")
+
+    def _run(self, *args: str) -> tuple[int, list[str], list[str]]:
+        out: list[str] = []
+        err: list[str] = []
+        code = main(
+            ["--storage", self.storage_path, *args],
+            output_fn=out.append,
+            error_fn=err.append,
+        )
+        return code, out, err
+
+    # Verify full CLI lifecycle: list (empty) -> add -> list -> update -> show -> remove.
+    def test_cli_crud_workflow(self) -> None:
+        # Empty list
+        code, out, err = self._run("list")
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("No property data sources found.", out[0])
+
+        # Add
+        code, out, _ = self._run(
+            "add",
+            "--name",
+            "City MLS",
+            "--type",
+            "mls",
+            "--location",
+            "https://mls.city.example.com",
+            "--reliability",
+            "0.9",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Added source 'City MLS'", out[0])
+
+        # List
+        code, out, _ = self._run("list")
+        self.assertEqual(code, 0)
+        self.assertIn("City MLS", out[0])
+        self.assertIn("0.90", out[0])
+
+        # Update
+        code, out, _ = self._run(
+            "update",
+            "City MLS",
+            "--location",
+            "https://v2.mls.city.example.com",
+            "--inactive",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Updated source 'City MLS'", out[0])
+
+        # Show
+        code, out, _ = self._run("show", "City MLS")
+        self.assertEqual(code, 0)
+        self.assertIn("https://v2.mls.city.example.com", out[0])
+        self.assertIn("inactive", out[0])
+
+        # Remove
+        code, out, _ = self._run("remove", "City MLS")
+        self.assertEqual(code, 0)
+        self.assertIn("Removed source 'City MLS'", out[0])
+
+        # Removing again fails cleanly
+        code, _, err = self._run("remove", "City MLS")
+        self.assertEqual(code, 1)
+        self.assertIn("was not found", err[0])
+
+    # Verify CLI import-csv subcommand handles valid uploads and displays errors for invalid CSVs.
+    def test_cli_import_csv_valid_and_invalid(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        valid_csv = tmp_dir / "valid_upload.csv"
+        target_csv = tmp_dir / "stored_properties.csv"
+        valid_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9001,house,Birmingham,320000,3,2,https://example.com/9001\n",
+            encoding="utf-8",
+        )
+
+        code, out, err = self._run(
+            "import-csv",
+            str(valid_csv),
+            "--output-csv",
+            str(target_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("Imported 1 of 1 record(s)", out[0])
+        self.assertIn("PROP9001", out[1])
+
+        bad_csv = tmp_dir / "bad_upload.csv"
+        bad_csv.write_text("property_id,location\nPROP1,London\n", encoding="utf-8")
+        code, _, err = self._run(
+            "import-csv",
+            str(bad_csv),
+            "--output-csv",
+            str(target_csv),
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("missing required column(s)", err[0])
+
+    # Verify CLI collect subcommand runs automated collection, avoids duplicates, and prints report.
+    def test_cli_automated_collect_and_report(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        feed_csv = tmp_dir / "source_feed.csv"
+        target_csv = tmp_dir / "collected_properties.csv"
+        feed_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP7001,apartment,Oxford OX1,395000,2,1,https://example.com/7001\n",
+            encoding="utf-8",
+        )
+        code, _, _ = self._run(
+            "add",
+            "--name",
+            "Oxford Feed",
+            "--type",
+            "csv_feed",
+            "--location",
+            str(feed_csv),
+            "--reliability",
+            "0.95",
+        )
+        self.assertEqual(code, 0)
+
+        code, out, err = self._run("collect", "--output-csv", str(target_csv))
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("AUTOMATED PROPERTY COLLECTION REPORT", out[0])
+        self.assertIn("New Records Added  : 1", out[0])
+
+        # Second collect run should skip the already-collected property.
+        code, out, _ = self._run("collect", "--output-csv", str(target_csv))
+        self.assertEqual(code, 0)
+        self.assertIn("Duplicates Skipped : 1", out[0])
+        self.assertIn("New Records Added  : 0", out[0])
+
+    # Verify interactive console menu prompts for adding, listing, updating, and removing.
+    def test_interactive_menu_flow(self) -> None:
+        answers = iter(
+            [
+                "2",  # Add
+                "County CSV",
+                "csv_feed",
+                "Data/county.csv",
+                "Weekly county export",
+                "0.88",
+                "y",
+                "1",  # Display
+                "3",  # Update
+                "County CSV",
+                "",  # keep name
+                "",  # keep type
+                "",  # keep location
+                "Updated export notes",
+                "0.91",
+                "",  # keep active
+                "4",  # Remove
+                "County CSV",
+                "y",
+                "8",  # Exit
+            ]
+        )
+        outputs: list[str] = []
+        code = main(
+            ["--storage", self.storage_path, "interactive"],
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+        )
+        self.assertEqual(code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("Added source 'County CSV'", joined)
+        self.assertIn("County CSV", joined)
+        self.assertIn("Updated source 'County CSV'", joined)
+        self.assertIn("Removed source 'County CSV'", joined)
+        self.assertIn("Goodbye.", joined)
+
+    # Verify interactive option 6 imports a valid CSV and prints an error for an invalid CSV.
+    def test_interactive_import_csv_menu_option(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        valid_csv = tmp_dir / "menu_upload.csv"
+        bad_csv = tmp_dir / "menu_invalid.txt"
+        target_csv = tmp_dir / "menu_properties.csv"
+        valid_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9002,studio,Leeds LS1,145,1,1,https://example.com/9002\n",
+            encoding="utf-8",
+        )
+        bad_csv.write_text("not a csv", encoding="utf-8")
+
+        answers = iter(
+            [
+                "6",
+                str(bad_csv),
+                "6",
+                str(valid_csv),
+                "8",
+            ]
+        )
+        outputs: list[str] = []
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=target_csv,
+        )
+        self.assertEqual(code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("Error: Invalid file type '.txt'", joined)
+        self.assertIn("Imported 1 of 1 record(s)", joined)
+        self.assertIn("PROP9002", joined)
+
+    # Verify interactive automated collection handler and menu option 7 produce a collection report.
+    def test_interactive_automated_collection_option(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        feed_csv = tmp_dir / "interactive_feed.csv"
+        target_csv = tmp_dir / "interactive_collected.csv"
+        feed_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP7002,studio,Cardiff CF1,150,1,1,https://example.com/7002\n",
+            encoding="utf-8",
+        )
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        manager.add_source(
+            name="Cardiff Feed",
+            source_type="csv_feed",
+            location=str(feed_csv),
+            reliability_score=0.9,
+        )
+
+        answers = iter(["7", "", "8"])
+        outputs: list[str] = []
+        code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=target_csv,
+        )
+        self.assertEqual(code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("AUTOMATED PROPERTY COLLECTION REPORT", joined)
+        self.assertIn("Cardiff Feed", joined)
+        self.assertIn("New Records Added  : 1", joined)
+
+        direct_outputs: list[str] = []
+        direct_code = handle_run_automated_collection(
+            manager=manager,
+            target_csv_path=target_csv,
+            input_fn=lambda _prompt: "",
+            output_fn=direct_outputs.append,
+        )
+        self.assertEqual(direct_code, 0)
+        self.assertIn("Duplicates Skipped : 1", direct_outputs[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
