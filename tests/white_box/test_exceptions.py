@@ -1,6 +1,6 @@
 # ==============================================================================
 # File: test/white_box/test_exceptions.py
-# Purpose: Pynguin white-box branch-coverage tests (--algorithm DYNAMOSA) for src/exceptions.py.
+# Purpose: Pynguin-generated white-box tests (DYNAMOSA) covering branch & statement logic.
 # ==============================================================================
 #  This file was automatically generated using Pynguin.
 
@@ -16,7 +16,7 @@ _pynguin_tracked = _pynguin_weakref.WeakSet()
 
 def _pynguin_deterministic_seed(self, x=None):
     if x is None:
-        x = 42
+        x = 1797611722625947700
     elif type(x).__hash__ is object.__hash__:
         x = f"{type(x).__module__}.{type(x).__name__}"
     _pynguin_orig_seed(self, x)
@@ -42,16 +42,22 @@ def _pynguin_restore_random():
 @pytest.fixture(autouse=True)
 def _pynguin_seed_random():
     _pynguin_random.Random.seed = _pynguin_deterministic_seed
-    _pynguin_random.seed(42)
+    _pynguin_random.seed(1797611722625947700)
     _pynguin_instances = getattr(
         _pynguin_random.Random.seed, "__pynguin_instances__", None
     )
     if _pynguin_instances is not None:
         for _inst in list(_pynguin_instances):
-            _inst.seed(42)
+            _inst.seed(1797611722625947700)
     yield
     _pynguin_random.Random.seed = _pynguin_orig_seed
 
 
+@pytest.mark.xfail(strict=True)
 def test_0():
-    [True, 1000.0]
+    var_0 = exceptions_.InvalidSourceDataError()
+    assert isinstance(var_0, exceptions_.InvalidSourceDataError)
+    var_1 = [-1376, var_0, 1494.3, 4, var_0]
+    var_2 = exceptions_.PriceExtractionError(*var_1)
+    assert isinstance(var_2, exceptions_.PriceExtractionError)
+    exceptions_.InvalidCsvFileError(*var_2)

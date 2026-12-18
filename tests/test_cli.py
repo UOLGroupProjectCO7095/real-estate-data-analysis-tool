@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 from src.cli import (
+    handle_extract_property_locations,
     handle_extract_property_prices,
     handle_manage_property_data_sources,
     handle_run_automated_collection,
@@ -188,6 +189,35 @@ class TestCli(unittest.TestCase):
         self.assertIn("Missing Prices     : 1", out[0])
         self.assertIn("380000", out_csv.read_text(encoding="utf-8"))
 
+    # Verify CLI extract-locations subcommand extracts city/area/postcode and reports missing items.
+    def test_cli_extract_locations_and_report(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        in_csv = tmp_dir / "collected_locations.csv"
+        out_csv = tmp_dir / "extracted_locations.csv"
+        in_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP8301,apartment,\"Camden, London NW1 8QH\",380000,2,1,https://example.com/8301\n"
+            "PROP8302,house,Unknown,295000,3,2,https://example.com/8302\n",
+            encoding="utf-8",
+        )
+
+        code, out, err = self._run(
+            "extract-locations",
+            "--input-csv",
+            str(in_csv),
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("PROPERTY LOCATION EXTRACTION REPORT", out[0])
+        self.assertIn("Extracted Valid    : 1", out[0])
+        self.assertIn("Missing Locations  : 1", out[0])
+        saved_text = out_csv.read_text(encoding="utf-8")
+        self.assertIn("Camden", saved_text)
+        self.assertIn("London", saved_text)
+        self.assertIn("NW1 8QH", saved_text)
+
     # Verify interactive console menu prompts for adding, listing, updating, and removing.
     def test_interactive_menu_flow(self) -> None:
         answers = iter(
@@ -211,7 +241,7 @@ class TestCli(unittest.TestCase):
                 "4",  # Remove
                 "County CSV",
                 "y",
-                "9",  # Exit
+                "10",  # Exit
             ]
         )
         outputs: list[str] = []
@@ -247,7 +277,7 @@ class TestCli(unittest.TestCase):
                 str(bad_csv),
                 "6",
                 str(valid_csv),
-                "9",
+                "10",
             ]
         )
         outputs: list[str] = []
@@ -282,7 +312,7 @@ class TestCli(unittest.TestCase):
             reliability_score=0.9,
         )
 
-        answers = iter(["7", "", "9"])
+        answers = iter(["7", "", "10"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -317,7 +347,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["8", "", "9"])
+        answers = iter(["8", "", "10"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -335,6 +365,43 @@ class TestCli(unittest.TestCase):
         err_outputs: list[str] = []
         err_code = handle_extract_property_prices(
             source_csv_path=tmp_dir / "missing.csv",
+            input_fn=lambda _prompt: "",
+            output_fn=err_outputs.append,
+        )
+        self.assertEqual(err_code, 1)
+        self.assertIn("Error: Property data file not found", err_outputs[0])
+
+    # Verify interactive option 9 extracts locations and handles missing CSV files cleanly.
+    def test_interactive_extract_locations_option(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        target_csv = tmp_dir / "menu_locations.csv"
+        target_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP8401,studio,\"Clifton, Bristol BS8 4AB\",160,1,1,https://example.com/8401\n"
+            "PROP8402,house,N/A,250000,3,2,https://example.com/8402\n",
+            encoding="utf-8",
+        )
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        answers = iter(["9", "", "10"])
+        outputs: list[str] = []
+        code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=target_csv,
+        )
+        self.assertEqual(code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("PROPERTY LOCATION EXTRACTION REPORT", joined)
+        self.assertIn("Extracted Valid    : 1", joined)
+        self.assertIn("Missing Locations  : 1", joined)
+        saved_text = target_csv.read_text(encoding="utf-8")
+        self.assertIn("Bristol", saved_text)
+        self.assertIn("BS8 4AB", saved_text)
+
+        err_outputs: list[str] = []
+        err_code = handle_extract_property_locations(
+            source_csv_path=tmp_dir / "missing_locations.csv",
             input_fn=lambda _prompt: "",
             output_fn=err_outputs.append,
         )

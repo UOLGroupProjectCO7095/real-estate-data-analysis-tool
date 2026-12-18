@@ -1,8 +1,9 @@
 # ==============================================================================
 # File: src/data_collection.py
 # Purpose: Implements Member 1 data collection hooks compatible with Member 2 (data_cleaning.py)
-#          and Member 4 (Property schema), integrating Sprint 01 (US1-US3) and
-#          Sprint 02 User Story 1 (Property Price Extraction).
+#          and Member 4 (Property schema), integrating Sprint 01 (US1-US3),
+#          Sprint 02 User Story 1 (Property Price Extraction), and Sprint 02 User Story 2
+#          (Property Location Extraction).
 # ==============================================================================
 
 """Data Collection Module (Member 1 - Data Collection)."""
@@ -41,6 +42,12 @@ from src.file_storage import (
     PROPERTY_CSV_FIELDS,
     append_properties_csv,
     load_properties_csv,
+)
+from src.location_extractor import (
+    LocationExtractionResult,
+    extract_and_store_locations,
+    extract_location_details,
+    identify_location_info,
 )
 from src.price_extractor import (
     PriceExtractionResult,
@@ -216,6 +223,17 @@ def _normalize_single_record(raw: dict[str, Any], default_url: str = "") -> dict
         parsed_price = extract_property_price(detected_raw)
         if parsed_price is not None:
             normalized["price"] = format_extracted_price(parsed_price)
+
+    # Identify and format property location details (city, area, postcode) from collected fields.
+    if lowered.get("location") not in (None, ""):
+        parsed_location = extract_location_details(normalized["location"])
+        if parsed_location is not None:
+            normalized["location"] = parsed_location.formatted_location
+    else:
+        _, detected_raw_location = identify_location_info(lowered)
+        parsed_location = extract_location_details(detected_raw_location)
+        if parsed_location is not None:
+            normalized["location"] = parsed_location.formatted_location
 
     if not normalized["listing_url"] and default_url.startswith(("http://", "https://")):
         normalized["listing_url"] = default_url
@@ -644,6 +662,25 @@ def extract_collected_property_prices(
         source_csv_path=source_csv_path,
         target_csv_path=target_csv_path,
         persist=persist,
+    )
+
+
+# Sprint 02 User Story 2 hook: identify, extract, and store city/area/postcode details.
+def extract_collected_property_locations(
+    records: list[dict[str, Any]] | None = None,
+    *,
+    source_csv_path: str | Path | None = None,
+    target_csv_path: str | Path | None = None,
+    persist: bool = True,
+    include_component_columns: bool = True,
+) -> LocationExtractionResult:
+    """Extract city, area, and postcode details from collected data and store with records."""
+    return extract_and_store_locations(
+        records=records,
+        source_csv_path=source_csv_path,
+        target_csv_path=target_csv_path,
+        persist=persist,
+        include_component_columns=include_component_columns,
     )
 
 

@@ -44,8 +44,8 @@ class JsonSourceRepository:
     """JSON file-backed repository for property data sources."""
 
     # Initialize repository with target JSON file path.
-    def __init__(self, file_path: str | Path = DEFAULT_STORAGE_PATH) -> None:
-        self.file_path = Path(file_path)
+    def __init__(self, file_path: str | Path | None = None) -> None:
+        self.file_path = Path(file_path if file_path is not None else DEFAULT_STORAGE_PATH)
 
     # Read and deserialize all saved DataSource records from disk.
     def load_all(self) -> list[DataSource]:
@@ -101,9 +101,9 @@ class JsonSourceRepository:
 
 # --- CSV Property Storage Helpers (Data/properties.csv) ---
 # Read property rows from a CSV file using the shared 7-field dictionary layout.
-def load_properties_csv(csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH) -> list[dict[str, Any]]:
+def load_properties_csv(csv_path: str | Path | None = None) -> list[dict[str, Any]]:
     """Load property records from a CSV file as a list of dictionaries."""
-    path = Path(csv_path)
+    path = Path(csv_path if csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH)
     if not path.exists():
         return []
     with path.open(mode="r", encoding="utf-8-sig", newline="") as handle:
@@ -114,10 +114,10 @@ def load_properties_csv(csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH) -> l
 # Append normalized property rows to Data/properties.csv for downstream Member 2 processing.
 def append_properties_csv(
     records: list[dict[str, Any]],
-    csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    csv_path: str | Path | None = None,
 ) -> int:
     """Append property records to the CSV file, creating headers if needed."""
-    path = Path(csv_path)
+    path = Path(csv_path if csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     needs_header = not path.exists() or path.stat().st_size == 0
 
@@ -133,10 +133,10 @@ def append_properties_csv(
 # Atomically rewrite Data/properties.csv when updating stored property records (e.g. extracted prices).
 def write_properties_csv(
     records: list[dict[str, Any]],
-    csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    csv_path: str | Path | None = None,
 ) -> int:
     """Atomically write the full list of property records to a CSV file."""
-    path = Path(csv_path)
+    path = Path(csv_path if csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
 
     # Preserve standard 7 columns first, followed by any additional keys present in records.

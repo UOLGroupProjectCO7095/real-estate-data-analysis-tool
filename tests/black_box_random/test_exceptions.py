@@ -1,6 +1,6 @@
 # ==============================================================================
 # File: test/black_box/test_exceptions.py
-# Purpose: Pynguin black-box random tests (--algorithm RANDOM) for src/exceptions.py.
+# Purpose: Pynguin-generated black-box tests (RANDOM) covering API inputs & edge cases.
 # ==============================================================================
 #  This file was automatically generated using Pynguin.
 
@@ -16,7 +16,7 @@ _pynguin_tracked = _pynguin_weakref.WeakSet()
 
 def _pynguin_deterministic_seed(self, x=None):
     if x is None:
-        x = 99
+        x = 1797611738160788900
     elif type(x).__hash__ is object.__hash__:
         x = f"{type(x).__module__}.{type(x).__name__}"
     _pynguin_orig_seed(self, x)
@@ -42,17 +42,17 @@ def _pynguin_restore_random():
 @pytest.fixture(autouse=True)
 def _pynguin_seed_random():
     _pynguin_random.Random.seed = _pynguin_deterministic_seed
-    _pynguin_random.seed(99)
+    _pynguin_random.seed(1797611738160788900)
     _pynguin_instances = getattr(
         _pynguin_random.Random.seed, "__pynguin_instances__", None
     )
     if _pynguin_instances is not None:
         for _inst in list(_pynguin_instances):
-            _inst.seed(99)
+            _inst.seed(1797611738160788900)
     yield
     _pynguin_random.Random.seed = _pynguin_orig_seed
 
 
 def test_0():
-    var_0 = exceptions_.SourceNotFoundError()
-    assert isinstance(var_0, exceptions_.SourceNotFoundError)
+    var_0 = exceptions_.DataSourceError()
+    assert isinstance(var_0, exceptions_.DataSourceError)
