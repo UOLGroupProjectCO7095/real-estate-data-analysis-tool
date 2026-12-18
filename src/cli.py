@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/cli.py
-# Purpose: Provides CLI subcommands and interactive console handlers for User Story 1
-#          (Data Source Management), User Story 2 (CSV Importing), and User Story 3 (Automated Collection).
+# Purpose: Provides CLI subcommands and interactive console handlers for Sprint 01 (US1-US3)
+#          and Sprint 02 User Story 1 (Property Price Extraction).
 # ==============================================================================
 
 """Command-line and interactive interface for Property Data Source Management."""
@@ -19,6 +19,7 @@ from src.data_collection import format_collection_report, run_automated_collecti
 from src.data_sources import DataSourceManager, SourceType
 from src.exceptions import DataSourceError
 from src.file_storage import DEFAULT_PROPERTIES_CSV_PATH, DEFAULT_STORAGE_PATH, JsonSourceRepository
+from src.price_extractor import extract_and_store_prices, format_price_extraction_report
 
 
 # --- Argument Parser Setup ---
@@ -185,6 +186,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Validate and display CSV rows without persisting to storage.",
     )
 
+    # extract-prices (Sprint 02 - User Story 1: Property Price Extraction)
+    extract_parser = subparsers.add_parser(
+        "extract-prices",
+        help="Identify, extract, and store property prices from collected property data.",
+    )
+    extract_parser.add_argument(
+        "--input-csv",
+        type=Path,
+        default=DEFAULT_PROPERTIES_CSV_PATH,
+        help=f"Source CSV file of collected properties (default: {DEFAULT_PROPERTIES_CSV_PATH})",
+    )
+    extract_parser.add_argument(
+        "--output-csv",
+        type=Path,
+        default=None,
+        help="Destination CSV path (defaults to updating --input-csv).",
+    )
+    extract_parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Extract and report prices without writing changes to CSV.",
+    )
+
     # interactive
     subparsers.add_parser("interactive", help="Launch interactive source management menu.")
 
@@ -289,6 +313,39 @@ def handle_run_automated_collection(
     return 0
 
 
+# --- Interactive Property Price Extraction Handler (Sprint 02 - User Story 1) ---
+# Standalone interactive handler for Sprint 02 US1, also callable from a shared main.py menu.
+def handle_extract_property_prices(
+    source_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    target_csv_path: str | Path | None = None,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> int:
+    """Extract property prices from collected data, store with matching records, and report."""
+    try:
+        entered = input_fn(
+            f"Enter collected CSV path [press Enter for {source_csv_path}]: "
+        ).strip()
+    except EOFError:
+        return 0
+
+    chosen_source = Path(entered) if entered else Path(source_csv_path)
+    chosen_target = Path(target_csv_path) if target_csv_path is not None else chosen_source
+
+    try:
+        result = extract_and_store_prices(
+            source_csv_path=chosen_source,
+            target_csv_path=chosen_target,
+            persist=True,
+        )
+    except DataSourceError as exc:
+        output_fn(f"\nError: {exc}")
+        return 1
+
+    output_fn("\n" + format_price_extraction_report(result))
+    return 0
+
+
 # --- Interactive Console Menu ---
 # Menu handler matching Member 2's main.py style for easy fusion into a shared main menu.
 def handle_manage_property_data_sources(
@@ -297,7 +354,7 @@ def handle_manage_property_data_sources(
     output_fn: Callable[[str], None] = print,
     target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
 ) -> int:
-    """Run an interactive menu loop for managing sources, CSV imports, and auto-collection."""
+    """Run an interactive menu loop for managing sources, CSV imports, collection, and prices."""
     mgr = manager or DataSourceManager()
     menu = (
         "\n" + "=" * 70 + "\n"
@@ -310,14 +367,15 @@ def handle_manage_property_data_sources(
         "  5. View data source details\n"
         "  6. Import property data from CSV file\n"
         "  7. Run automated property data collection\n"
-        "  8. Exit\n"
+        "  8. Extract property prices from collected data\n"
+        "  9. Exit\n"
         + "=" * 70
     )
 
     while True:
         output_fn(menu)
         try:
-            choice = input_fn("Select an option (1-8): ").strip()
+            choice = input_fn("Select an option (1-9): ").strip()
         except EOFError:
             output_fn("Exiting.")
             return 0
@@ -432,11 +490,19 @@ def handle_manage_property_data_sources(
             )
 
         elif choice == "8":
+            handle_extract_property_prices(
+                source_csv_path=target_csv_path,
+                target_csv_path=target_csv_path,
+                input_fn=input_fn,
+                output_fn=output_fn,
+            )
+
+        elif choice == "9":
             output_fn("Goodbye.")
             return 0
 
         else:
-            output_fn("Invalid choice. Please enter a number from 1 to 8.")
+            output_fn("Invalid choice. Please enter a number from 1 to 9.")
 
 
 # --- CLI Entry Point ---
@@ -534,6 +600,15 @@ def main(
                     f"from '{result.source_path}' into '{result.target_path}'."
                 )
             output_fn(format_imported_records_table(result.records))
+            return 0
+
+        if args.command == "extract-prices":
+            result = extract_and_store_prices(
+                source_csv_path=args.input_csv,
+                target_csv_path=args.output_csv,
+                persist=not args.no_save,
+            )
+            output_fn(format_price_extraction_report(result))
             return 0
     except DataSourceError as exc:
         err_out(f"Error: {exc}")

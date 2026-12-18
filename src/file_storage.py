@@ -128,3 +128,42 @@ def append_properties_csv(
         for record in records:
             writer.writerow({field: record.get(field, "") for field in PROPERTY_CSV_FIELDS})
     return len(records)
+
+
+# Atomically rewrite Data/properties.csv when updating stored property records (e.g. extracted prices).
+def write_properties_csv(
+    records: list[dict[str, Any]],
+    csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+) -> int:
+    """Atomically write the full list of property records to a CSV file."""
+    path = Path(csv_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    # Preserve standard 7 columns first, followed by any additional keys present in records.
+    fieldnames = list(PROPERTY_CSV_FIELDS)
+    for record in records:
+        if isinstance(record, dict):
+            for key in record:
+                if key not in fieldnames:
+                    fieldnames.append(key)
+
+    fd, tmp_path = tempfile.mkstemp(
+        dir=str(path.parent),
+        prefix=".properties_",
+        suffix=".tmp",
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
+            writer.writeheader()
+            for record in records:
+                row = record if isinstance(record, dict) else {}
+                writer.writerow(
+                    {field: ("" if row.get(field) is None else row.get(field)) for field in fieldnames}
+                )
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+        raise
+    return len(records)

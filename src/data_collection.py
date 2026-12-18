@@ -1,8 +1,8 @@
 # ==============================================================================
 # File: src/data_collection.py
 # Purpose: Implements Member 1 data collection hooks compatible with Member 2 (data_cleaning.py)
-#          and Member 4 (Property schema), integrating User Story 1 (data sources),
-#          User Story 2 (CSV importing), and User Story 3 (automated property collection).
+#          and Member 4 (Property schema), integrating Sprint 01 (US1-US3) and
+#          Sprint 02 User Story 1 (Property Price Extraction).
 # ==============================================================================
 
 """Data Collection Module (Member 1 - Data Collection)."""
@@ -41,6 +41,13 @@ from src.file_storage import (
     PROPERTY_CSV_FIELDS,
     append_properties_csv,
     load_properties_csv,
+)
+from src.price_extractor import (
+    PriceExtractionResult,
+    extract_and_store_prices,
+    extract_property_price,
+    format_extracted_price,
+    identify_price_info,
 )
 
 # --- Automated Collection Models & Constants (User Story 3) ---
@@ -197,9 +204,18 @@ def _normalize_single_record(raw: dict[str, Any], default_url: str = "") -> dict
                 break
         normalized[canonical_field] = value
 
-    # Clean currency symbols from price strings if present.
+    # Clean currency symbols, period suffixes, or k/m multipliers from extracted price info.
     if normalized["price"]:
-        normalized["price"] = re.sub(r"^[£$€]\s*", "", normalized["price"]).replace(",", "")
+        parsed_price = extract_property_price(normalized["price"])
+        if parsed_price is not None:
+            normalized["price"] = format_extracted_price(parsed_price)
+        else:
+            normalized["price"] = re.sub(r"^[£$€]\s*", "", normalized["price"]).replace(",", "")
+    else:
+        _, detected_raw = identify_price_info(lowered)
+        parsed_price = extract_property_price(detected_raw)
+        if parsed_price is not None:
+            normalized["price"] = format_extracted_price(parsed_price)
 
     if not normalized["listing_url"] and default_url.startswith(("http://", "https://")):
         normalized["listing_url"] = default_url
@@ -609,6 +625,23 @@ def import_csv_properties(
     """Import property records from an uploaded CSV file into system storage."""
     return import_csv_file(
         file_path=file_path,
+        target_csv_path=target_csv_path,
+        persist=persist,
+    )
+
+
+# Sprint 02 User Story 1 hook: identify, extract, and store prices for collected records.
+def extract_collected_property_prices(
+    records: list[dict[str, Any]] | None = None,
+    *,
+    source_csv_path: str | Path | None = None,
+    target_csv_path: str | Path | None = None,
+    persist: bool = True,
+) -> PriceExtractionResult:
+    """Extract numeric property prices from collected data and store with matching records."""
+    return extract_and_store_prices(
+        records=records,
+        source_csv_path=source_csv_path,
         target_csv_path=target_csv_path,
         persist=persist,
     )

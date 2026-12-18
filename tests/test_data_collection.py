@@ -357,6 +357,32 @@ class TestDataCollectionIntegration(unittest.TestCase):
         self.assertEqual(second_run.records_persisted, 0)
         self.assertEqual(second_run.duplicates_skipped, 4)
 
+    # Verify automated extraction cleans shorthand prices (k/m/pw/pcm) via price_extractor.
+    def test_extract_property_records_normalizes_shorthand_prices(self) -> None:
+        payload = [
+            {
+                "id": "API_P1",
+                "type": "house",
+                "location": "Manchester",
+                "asking_price": "£275k",
+                "beds": 3,
+                "baths": 2,
+                "url": "https://example.com/api_p1",
+            },
+            {
+                "id": "API_P2",
+                "type": "studio",
+                "location": "Leicester",
+                "description": "Modern room from £140 pw all inclusive",
+                "beds": 1,
+                "baths": 1,
+                "url": "https://example.com/api_p2",
+            },
+        ]
+        extracted = extract_property_records(payload)
+        self.assertEqual(extracted[0]["price"], "275000")
+        self.assertEqual(extracted[1]["price"], "140")
+
 
 if __name__ == "__main__":
     unittest.main()

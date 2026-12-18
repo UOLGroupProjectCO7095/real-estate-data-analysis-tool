@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 from src.cli import (
+    handle_extract_property_prices,
     handle_manage_property_data_sources,
     handle_run_automated_collection,
     main,
@@ -161,6 +162,32 @@ class TestCli(unittest.TestCase):
         self.assertIn("Duplicates Skipped : 1", out[0])
         self.assertIn("New Records Added  : 0", out[0])
 
+    # Verify CLI extract-prices subcommand extracts, stores, and reports missing/invalid prices.
+    def test_cli_extract_prices_and_report(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        in_csv = tmp_dir / "collected.csv"
+        out_csv = tmp_dir / "extracted.csv"
+        in_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP8101,apartment,London,£380k,2,1,https://example.com/8101\n"
+            "PROP8102,house,Leeds,N/A,3,2,https://example.com/8102\n",
+            encoding="utf-8",
+        )
+
+        code, out, err = self._run(
+            "extract-prices",
+            "--input-csv",
+            str(in_csv),
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("PROPERTY PRICE EXTRACTION REPORT", out[0])
+        self.assertIn("Extracted Valid    : 1", out[0])
+        self.assertIn("Missing Prices     : 1", out[0])
+        self.assertIn("380000", out_csv.read_text(encoding="utf-8"))
+
     # Verify interactive console menu prompts for adding, listing, updating, and removing.
     def test_interactive_menu_flow(self) -> None:
         answers = iter(
@@ -184,7 +211,7 @@ class TestCli(unittest.TestCase):
                 "4",  # Remove
                 "County CSV",
                 "y",
-                "8",  # Exit
+                "9",  # Exit
             ]
         )
         outputs: list[str] = []
@@ -220,7 +247,7 @@ class TestCli(unittest.TestCase):
                 str(bad_csv),
                 "6",
                 str(valid_csv),
-                "8",
+                "9",
             ]
         )
         outputs: list[str] = []
@@ -255,7 +282,7 @@ class TestCli(unittest.TestCase):
             reliability_score=0.9,
         )
 
-        answers = iter(["7", "", "8"])
+        answers = iter(["7", "", "9"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -278,6 +305,41 @@ class TestCli(unittest.TestCase):
         )
         self.assertEqual(direct_code, 0)
         self.assertIn("Duplicates Skipped : 1", direct_outputs[0])
+
+    # Verify interactive option 8 extracts prices and handles missing CSV files cleanly.
+    def test_interactive_extract_prices_option(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        target_csv = tmp_dir / "menu_prices.csv"
+        target_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP8201,studio,Bristol,£160 pw,1,1,https://example.com/8201\n"
+            "PROP8202,house,Bristol,bad_price,3,2,https://example.com/8202\n",
+            encoding="utf-8",
+        )
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        answers = iter(["8", "", "9"])
+        outputs: list[str] = []
+        code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=target_csv,
+        )
+        self.assertEqual(code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("PROPERTY PRICE EXTRACTION REPORT", joined)
+        self.assertIn("Extracted Valid    : 1", joined)
+        self.assertIn("Invalid Prices     : 1", joined)
+        self.assertIn(",160,", target_csv.read_text(encoding="utf-8"))
+
+        err_outputs: list[str] = []
+        err_code = handle_extract_property_prices(
+            source_csv_path=tmp_dir / "missing.csv",
+            input_fn=lambda _prompt: "",
+            output_fn=err_outputs.append,
+        )
+        self.assertEqual(err_code, 1)
+        self.assertIn("Error: Property data file not found", err_outputs[0])
 
 
 if __name__ == "__main__":

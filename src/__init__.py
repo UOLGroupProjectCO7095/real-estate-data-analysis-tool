@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/__init__.py
-# Purpose: Marks src as a Python package and exports User Story 1 (source management),
-#          User Story 2 (CSV importing), User Story 3 (automated collection), and storage APIs.
+# Purpose: Marks src as a Python package and exports Sprint 01 (US1-US3) and
+#          Sprint 02 User Story 1 (Property Price Extraction) APIs.
 # ==============================================================================
 
 """Real Estate Data Collection and Analysis Tool - Source Package."""
@@ -22,6 +22,7 @@ from src.data_collection import (
     collect_from_csv_source,
     collect_from_registered_sources,
     deduplicate_property_records,
+    extract_collected_property_prices,
     extract_property_records,
     fetch_raw_collected_data,
     format_collection_report,
@@ -37,12 +38,26 @@ from src.exceptions import (
     DuplicateSourceError,
     InvalidCsvFileError,
     InvalidSourceDataError,
+    PriceExtractionError,
     SourceNotFoundError,
 )
 from src.file_storage import (
     JsonSourceRepository,
     append_properties_csv,
     load_properties_csv,
+    write_properties_csv,
+)
+from src.price_extractor import (
+    MISSING_PRICE_TOKENS,
+    PRICE_FIELD_ALIASES,
+    PriceExtractionResult,
+    PriceIssue,
+    extract_and_store_prices,
+    extract_prices_from_records,
+    extract_property_price,
+    format_extracted_price,
+    format_price_extraction_report,
+    identify_price_info,
 )
 
 # --- Exported Symbols ---
@@ -58,6 +73,11 @@ __all__ = [
     "InvalidCsvFileError",
     "InvalidSourceDataError",
     "JsonSourceRepository",
+    "MISSING_PRICE_TOKENS",
+    "PRICE_FIELD_ALIASES",
+    "PriceExtractionError",
+    "PriceExtractionResult",
+    "PriceIssue",
     "REQUIRED_CSV_COLUMNS",
     "SourceCollectionStatus",
     "SourceNotFoundError",
@@ -68,16 +88,24 @@ __all__ = [
     "collect_from_csv_source",
     "collect_from_registered_sources",
     "deduplicate_property_records",
+    "extract_and_store_prices",
+    "extract_collected_property_prices",
+    "extract_prices_from_records",
+    "extract_property_price",
     "extract_property_records",
     "fetch_raw_collected_data",
     "format_collection_report",
+    "format_extracted_price",
     "format_imported_records_table",
+    "format_price_extraction_report",
     "generate_mock_collected_properties",
     "get_reliable_sources",
+    "identify_price_info",
     "import_csv_file",
     "import_csv_properties",
     "load_properties_csv",
     "read_properties_from_csv",
     "run_automated_collection",
     "validate_csv_upload",
+    "write_properties_csv",
 ]

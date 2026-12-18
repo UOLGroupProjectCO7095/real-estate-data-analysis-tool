@@ -27,7 +27,6 @@ _pynguin_deterministic_seed.__pynguin_patched__ = True
 _pynguin_deterministic_seed.__pynguin_orig__ = _pynguin_orig_seed
 _pynguin_deterministic_seed.__pynguin_instances__ = _pynguin_tracked
 _pynguin_random.Random.seed = _pynguin_deterministic_seed
-from src.exceptions import InvalidSourceDataError
 import sys
 import src.file_storage
 
@@ -55,7 +54,7 @@ def _pynguin_seed_random():
 
 
 def test_0():
-    var_0 = file_storage_.JsonSourceRepository(file_path="sources")
+    var_0 = file_storage_.JsonSourceRepository()
     assert file_storage_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -70,7 +69,7 @@ def test_0():
 
 @pytest.mark.xfail(strict=True)
 def test_1():
-    var_67 = file_storage_.JsonSourceRepository(file_path="")
+    var_39 = file_storage_.JsonSourceRepository(file_path="bedrooms<_")
     assert file_storage_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -80,59 +79,30 @@ def test_1():
         "bathrooms",
         "listing_url",
     )
-    var_67.save_all(sources=[])
+    var_40 = var_39.load_all()
+    var_39.save_all(sources=var_40)
+
+
+def test_2():
+    var_26 = file_storage_.append_properties_csv(records=[])
+    assert var_26 == 0
+    assert file_storage_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
 
 
 @pytest.mark.xfail(strict=True)
-def test_2():
-    var_74 = file_storage_.JsonSourceRepository()
-    assert file_storage_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_74.load_all()
-    file_storage_.load_properties_csv()
-    var_74.save_all(sources=["sEJ>p5%m1b&d?>oN=k9"])
-
-
 def test_3():
-    file_storage_.load_properties_csv()
-    assert file_storage_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
+    file_storage_.append_properties_csv(records=["summary"])
 
 
 def test_4():
-    var_57 = file_storage_.append_properties_csv(records=set())
-    assert var_57 == 0
-    assert file_storage_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-
-
-@pytest.mark.xfail(strict=True)
-def test_5():
-    file_storage_.append_properties_csv(records=["`!8$\x0c#&igqV&?(@Z", 441, 0])
-
-
-def test_6():
     file_storage_.JsonSourceRepository()
     assert file_storage_.PROPERTY_CSV_FIELDS == (
         "property_id",
@@ -145,8 +115,8 @@ def test_6():
     )
 
 
-def test_7():
-    var_57 = file_storage_.JsonSourceRepository()
+def test_5():
+    file_storage_.load_properties_csv()
     assert file_storage_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -156,19 +126,55 @@ def test_7():
         "bathrooms",
         "listing_url",
     )
-    var_57.load_all()
 
 
 @pytest.mark.xfail(strict=True)
+def test_6():
+    var_27 = file_storage_.JsonSourceRepository()
+    assert file_storage_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_29 = file_storage_.load_properties_csv()
+    file_storage_.write_properties_csv(records=var_29)
+    var_27.save_all(sources=var_29)
+
+
+def test_7():
+    var_13 = file_storage_.write_properties_csv(records=[])
+    assert var_13 == 0
+    assert file_storage_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+
+
 def test_8():
-    file_storage_.append_properties_csv(
-        records={"bathrooms": -2150.45, "active": -1275.07, "condo": 59.29},
-        csv_path='#D=Ue\nn!0E$Y"km8\r',
+    var_13 = file_storage_.write_properties_csv(records="WhX")
+    assert var_13 == 3
+    assert file_storage_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
     )
 
 
 def test_9():
-    file_storage_.load_properties_csv(csv_path='Rs"aaAj:Do2')
+    var_16 = file_storage_.load_properties_csv()
     assert file_storage_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -177,35 +183,63 @@ def test_9():
         "bedrooms",
         "bathrooms",
         "listing_url",
+    )
+    file_storage_.JsonSourceRepository()
+    var_28 = file_storage_.append_properties_csv(records=var_16)
+    assert var_28 == 3
+
+
+def test_10():
+    var_25 = file_storage_.load_properties_csv()
+    assert file_storage_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    file_storage_.write_properties_csv(records=var_25)
+
+
+def test_11():
+    file_storage_.load_properties_csv(csv_path="sig:")
+    assert file_storage_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+
+
+def test_12():
+    var_27 = file_storage_.JsonSourceRepository(file_path="\r\x0b")
+    assert file_storage_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_27.load_all()
+
+
+@pytest.mark.xfail(strict=True)
+def test_13():
+    file_storage_.append_properties_csv(
+        records=[-335.83],
+        csv_path="Per-Source Results:)Removed source ')\n         PROPERTY DATA COLLECTION & SOURCE MANAGEMENT          \n)data-property-id",
     )
 
 
 @pytest.mark.xfail(strict=True)
-def test_10():
-    var_59 = file_storage_.JsonSourceRepository()
-    assert file_storage_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
+def test_14():
+    file_storage_.write_properties_csv(
+        records=["lMj^t\rNe(\x0beKU.XUQA"], csv_path="+{3?>DWLIkp\n1\x0c"
     )
-    var_59.load_all()
-    file_storage_.append_properties_csv(records=var_59, csv_path="interactive")
-
-
-def test_11():
-    var_67 = file_storage_.JsonSourceRepository(file_path="")
-    assert file_storage_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    with pytest.raises(InvalidSourceDataError):
-        var_67.load_all()

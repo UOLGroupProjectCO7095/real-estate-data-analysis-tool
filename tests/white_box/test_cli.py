@@ -53,64 +53,48 @@ def _pynguin_seed_random():
     _pynguin_random.Random.seed = _pynguin_orig_seed
 
 
+@pytest.mark.xfail(strict=True)
 def test_0():
-    var_30 = cli_.handle_import_csv_data(
-        input_fn=cli_.handle_run_automated_collection, output_fn=bytes
-    )
-    assert var_30 == 0
+    var_7 = cli_.handle_import_csv_data()
+    assert var_7 == 0
+    cli_.handle_run_automated_collection()
 
 
+@pytest.mark.xfail(strict=True)
 def test_1():
-    var_30 = cli_.handle_import_csv_data(
-        target_csv_path={
-            "web_scraper": False,
-            "Extract and report records without writing to Data/properties.csv.": -1001.46,
-        },
-        input_fn=str,
-    )
-    assert var_30 == 1
+    var_0 = lambda *args, **kwargs: "Error: "
+    cli_.handle_run_automated_collection(target_csv_path=var_0, output_fn=var_0)
 
 
 @pytest.mark.xfail(strict=True)
 def test_2():
-    cli_.handle_run_automated_collection(manager=(), input_fn=set())
+    var_0 = cli_.build_parser
+    cli_.handle_run_automated_collection(manager=var_0)
 
 
+@pytest.mark.xfail(strict=True)
 def test_3():
-    var_33 = cli_.handle_manage_property_data_sources(
-        target_csv_path="nDescription (optional): nn"
-    )
-    assert var_33 == 0
-
-
-def test_4():
-    var_1 = cli_.handle_manage_property_data_sources
-    var_2 = cli_.handle_import_csv_data(input_fn=var_1)
-    assert var_2 == 1
-    var_53 = cli_.handle_manage_property_data_sources()
-    assert var_53 == 0
+    var_0 = lambda *args, **kwargs: "S@b{c0r"
+    var_1 = cli_.handle_extract_property_prices(source_csv_path=1.0, input_fn=var_0)
+    assert var_1 == 1
+    var_2 = cli_.handle_import_csv_data(target_csv_path=var_0)
+    assert var_2 == 0
     cli_.build_parser()
+    cli_.build_parser()
+    cli_.handle_run_automated_collection()
+
+
+@pytest.mark.xfail(strict=True)
+def test_4():
+    cli_.handle_manage_property_data_sources(input_fn=[], output_fn=None)
 
 
 @pytest.mark.xfail(strict=True)
 def test_5():
-    cli_.build_parser()
-    var_1 = cli_.handle_manage_property_data_sources
-    var_2 = cli_.handle_import_csv_data(input_fn=var_1)
-    assert var_2 == 1
-    var_3 = cli_.handle_import_csv_data()
-    assert var_3 == 0
-    var_4 = cli_.handle_manage_property_data_sources(
-        target_csv_path=b"\xb6\xc8\xa2'\xbdcQ\\\x1b\x17\x01\xf1N"
-    )
-    assert var_4 == 0
-    cli_.handle_manage_property_data_sources()
-    cli_.handle_manage_property_data_sources()
-    cli_.handle_import_csv_data()
-    cli_.build_parser()
-    cli_.build_parser()
-    var_23 = cli_.handle_import_csv_data()
-    cli_.handle_manage_property_data_sources(input_fn=var_23)
+    var_0 = bytes
+    var_1 = cli_.handle_import_csv_data(output_fn=var_0)
+    assert var_1 == 0
+    cli_.handle_manage_property_data_sources(input_fn=var_0)
 
 
 def test_6():
@@ -119,4 +103,68 @@ def test_6():
 
 @pytest.mark.xfail(strict=True)
 def test_7():
-    cli_.handle_import_csv_data(target_csv_path=-93, input_fn=dict)
+    var_0 = cli_.handle_import_csv_data()
+    assert var_0 == 0
+    cli_.handle_import_csv_data(target_csv_path=("realestate", True))
+    var_2 = lambda *args, **kwargs: "Error:|extract-prices"
+    cli_.handle_extract_property_prices(input_fn=var_0, output_fn=var_2)
+
+
+@pytest.mark.xfail(strict=True)
+def test_8():
+    cli_.build_parser()
+    cli_.build_parser()
+    var_4 = cli_.handle_extract_property_prices()
+    assert var_4 == 0
+    cli_.handle_extract_property_prices(output_fn=())
+    cli_.build_parser()
+    var_7 = cli_.handle_manage_property_data_sources()
+    assert var_7 == 0
+    cli_.handle_extract_property_prices()
+    cli_.handle_extract_property_prices(input_fn="]?*3:[_y3ny`\rDHI0ni")
+
+
+@pytest.mark.xfail(strict=True)
+def test_9():
+    var_1 = cli_.handle_import_csv_data(output_fn=dict)
+    assert var_1 == 0
+    cli_.handle_manage_property_data_sources(
+        manager=(False, "^I]g{@m#(", False), input_fn=hash, target_csv_path=False
+    )
+
+
+@pytest.mark.xfail(strict=True)
+def test_10():
+    var_0 = cli_.handle_manage_property_data_sources(
+        target_csv_path=(
+            "Extract and report prices without writing changes to CSV.",
+            -2187.78,
+            1815,
+        )
+    )
+    assert var_0 == 0
+    cli_.handle_run_automated_collection(target_csv_path=var_0)
+
+
+@pytest.mark.xfail(strict=True)
+def test_11():
+    var_0 = lambda *args, **kwargs: "S@b{c0r"
+    var_2 = cli_.handle_import_csv_data(target_csv_path=var_0)
+    assert var_2 == 0
+    var_3 = cli_.build_parser()
+    cli_.build_parser()
+    var_41 = cli_.handle_import_csv_data(input_fn=var_0, output_fn=var_0)
+    assert var_41 == 1
+    cli_.handle_import_csv_data(input_fn=var_3)
+
+
+@pytest.mark.xfail(strict=True)
+def test_12():
+    var_0 = lambda *args, **kwargs: "S@b{c0r"
+    var_1 = cli_.handle_extract_property_prices(source_csv_path=1.0, input_fn=var_0)
+    assert var_1 == 1
+    var_2 = cli_.handle_import_csv_data(input_fn=var_0, output_fn=repr)
+    assert var_2 == 1
+    cli_.build_parser()
+    cli_.build_parser()
+    cli_.handle_run_automated_collection()

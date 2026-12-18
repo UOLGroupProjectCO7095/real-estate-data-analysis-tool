@@ -1,7 +1,8 @@
 # ==============================================================================
 # File: src/exceptions.py
 # Purpose: Defines domain exceptions for property data source management (User Story 1),
-#          CSV importing/validation (User Story 2), and automated collection (User Story 3).
+#          CSV importing/validation (User Story 2), automated collection (User Story 3),
+#          and property price extraction (Sprint 02 User Story 1).
 # ==============================================================================
 
 """Domain exceptions for property data source management."""
@@ -39,3 +40,9 @@ class InvalidCsvFileError(DataSourceError):
 # Raised when automated collection configuration or execution encounters a fatal error.
 class CollectionError(DataSourceError):
     """Raised when automated property data collection cannot proceed."""
+
+
+# --- Price Extraction Exceptions (Sprint 02 - User Story 1) ---
+# Raised when a price extraction source file or input dataset cannot be processed.
+class PriceExtractionError(DataSourceError):
+    """Raised when property price extraction encounters an invalid source or input."""

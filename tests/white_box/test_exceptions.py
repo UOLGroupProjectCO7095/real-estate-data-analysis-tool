@@ -54,4 +54,4 @@ def _pynguin_seed_random():
 
 
 def test_0():
-    {}
+    [True, 1000.0]

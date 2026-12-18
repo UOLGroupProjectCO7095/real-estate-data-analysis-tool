@@ -7,6 +7,7 @@ import csv
 import os
 import sys
 from src.cli import (
+    handle_extract_property_prices,
     handle_import_csv_data,
     handle_manage_property_data_sources,
     handle_run_automated_collection,
@@ -785,8 +786,9 @@ MAIN_MENU = """
    26. Manage Property Data Sources      (US1: add/list/update/remove)
    27. Import Property Data from CSV     (US2: upload & validate CSV)
    28. Run Automated Data Collection     (US3: extract, dedup & report)
+   29. Extract Property Prices           (S2-US1: extract & store prices)
   ----------------------------------------------------------
-   29. Exit
+   30. Exit
 ============================================================
 """
 
@@ -811,21 +813,22 @@ MENU_HANDLERS = {
     "26": handle_manage_property_data_sources,
     "27": handle_import_csv_data,
     "28": handle_run_automated_collection,
+    "29": handle_extract_property_prices,
 }
 
 
 def main() -> None:
     while True:
         print(MAIN_MENU, flush=True)
-        choice = input("  Enter your choice (1-29): ").strip()
-        if choice in ("29", "0"):
+        choice = input("  Enter your choice (1-30): ").strip()
+        if choice in ("30", "0"):
             print("\nExiting Data Processing Module. Goodbye!")
             break
         handler = MENU_HANDLERS.get(choice)
         if handler:
             handler()
         else:
-            print("[!] Invalid option. Please select a number between 1 and 29.")
+            print("[!] Invalid option. Please select a number between 1 and 30.")
 
 
 if __name__ == "__main__":
