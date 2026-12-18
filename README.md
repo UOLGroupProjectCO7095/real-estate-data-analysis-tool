@@ -31,7 +31,20 @@ python main.py
 ```
 
 Options 1 to 16 are the Data Processing features. Options 17 to 25 are the Properties features.
-Option 26 (or 0) exits.
+Option 26 opens the Analytics submenu (US-01 currently available). Option 27 (or 0) exits.
+
+## Analytics module
+
+The Analytics submenu is available from the main application using option 26.
+Select option 1 to calculate average property prices from `Data/processed_properties.csv`.
+Sale prices and weekly rental prices are calculated separately because they use different units.
+The Analytics module is implemented in `src/analytics/`.
+
+Run the Analytics tests with:
+
+```
+python -m pytest tests/analytics
+```
 
 ## Properties module
 
