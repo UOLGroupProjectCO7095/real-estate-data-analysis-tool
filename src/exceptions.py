@@ -1,0 +1,41 @@
+# ==============================================================================
+# File: src/exceptions.py
+# Purpose: Defines domain exceptions for property data source management (User Story 1),
+#          CSV importing/validation (User Story 2), and automated collection (User Story 3).
+# ==============================================================================
+
+"""Domain exceptions for property data source management."""
+
+
+# --- Base Exception ---
+# Base exception so callers and CLI handlers can catch all source errors uniformly.
+class DataSourceError(Exception):
+    """Base exception for data source management errors."""
+
+
+# --- Specific Validation & Lookup Exceptions ---
+# Raised when source fields (name, type, location, reliability_score) fail validation.
+class InvalidSourceDataError(DataSourceError):
+    """Raised when source attributes fail validation."""
+
+
+# Raised when adding or renaming a source collides with an existing source name.
+class DuplicateSourceError(DataSourceError):
+    """Raised when attempting to add or rename to a duplicate source."""
+
+
+# Raised when a lookup, update, or removal targets an unknown source ID or name.
+class SourceNotFoundError(DataSourceError):
+    """Raised when a requested data source cannot be found."""
+
+
+# --- CSV Import Exceptions (User Story 2) ---
+# Raised when an uploaded CSV file is missing, unreadable, malformed, or lacks required columns.
+class InvalidCsvFileError(DataSourceError):
+    """Raised when an uploaded CSV file is invalid or missing required columns."""
+
+
+# --- Automated Collection Exceptions (User Story 3) ---
+# Raised when automated collection configuration or execution encounters a fatal error.
+class CollectionError(DataSourceError):
+    """Raised when automated property data collection cannot proceed."""

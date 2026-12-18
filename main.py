@@ -5,6 +5,13 @@ Interactive Text-Based Console Application (Data Processing Module).
 
 import csv
 import os
+import sys
+from src.cli import (
+    handle_import_csv_data,
+    handle_manage_property_data_sources,
+    handle_run_automated_collection,
+    main as data_collection_cli,
+)
 import unittest
 from typing import Any, Dict, List
 
@@ -773,7 +780,13 @@ MAIN_MENU = """
   16. View Overall Summary & Reports     (dashboard & pipeline)
 """ + PROPERTY_MENU + """
   ----------------------------------------------------------
-  26. Exit
+  [5] DATA COLLECTION MODULE (USER STORIES 1-3)
+  ----------------------------------------------------------
+   26. Manage Property Data Sources      (US1: add/list/update/remove)
+   27. Import Property Data from CSV     (US2: upload & validate CSV)
+   28. Run Automated Data Collection     (US3: extract, dedup & report)
+  ----------------------------------------------------------
+   29. Exit
 ============================================================
 """
 
@@ -795,22 +808,27 @@ MENU_HANDLERS = {
     "15": handle_run_data_processing_test_suites,
     "16": handle_view_data_processing_summary_and_reports,
     **PROPERTY_HANDLERS,
+    "26": handle_manage_property_data_sources,
+    "27": handle_import_csv_data,
+    "28": handle_run_automated_collection,
 }
 
 
 def main() -> None:
     while True:
         print(MAIN_MENU, flush=True)
-        choice = input("  Enter your choice (1-26): ").strip()
-        if choice in ("26", "0"):
+        choice = input("  Enter your choice (1-29): ").strip()
+        if choice in ("29", "0"):
             print("\nExiting Data Processing Module. Goodbye!")
             break
         handler = MENU_HANDLERS.get(choice)
         if handler:
             handler()
         else:
-            print("[!] Invalid option. Please select a number between 1 and 26.")
+            print("[!] Invalid option. Please select a number between 1 and 29.")
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        sys.exit(data_collection_cli())
     main()
