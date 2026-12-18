@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/exceptions.py
-# Purpose: Defines domain exceptions for property data source management (User Story 1)
-#          and CSV file importing/validation (User Story 2).
+# Purpose: Defines domain exceptions for property data source management (User Story 1),
+#          CSV importing/validation (User Story 2), and automated collection (User Story 3).
 # ==============================================================================
 
 """Domain exceptions for property data source management."""
@@ -33,3 +33,9 @@ class SourceNotFoundError(DataSourceError):
 # Raised when an uploaded CSV file is missing, unreadable, malformed, or lacks required columns.
 class InvalidCsvFileError(DataSourceError):
     """Raised when an uploaded CSV file is invalid or missing required columns."""
+
+
+# --- Automated Collection Exceptions (User Story 3) ---
+# Raised when automated collection configuration or execution encounters a fatal error.
+class CollectionError(DataSourceError):
+    """Raised when automated property data collection cannot proceed."""

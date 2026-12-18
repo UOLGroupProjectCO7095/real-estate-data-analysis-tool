@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/cli.py
 # Purpose: Provides CLI subcommands and interactive console handlers for User Story 1
-#          (Property Data Source Management) and User Story 2 (CSV Data Importing).
+#          (Data Source Management), User Story 2 (CSV Importing), and User Story 3 (Automated Collection).
 # ==============================================================================
 
 """Command-line and interactive interface for Property Data Source Management."""
@@ -15,7 +15,7 @@ import sys
 from typing import Callable, Sequence
 
 from src.csv_importer import format_imported_records_table, import_csv_file
-from src.data_collection import collect_from_registered_sources
+from src.data_collection import format_collection_report, run_automated_collection
 from src.data_sources import DataSourceManager, SourceType
 from src.exceptions import DataSourceError
 from src.file_storage import DEFAULT_PROPERTIES_CSV_PATH, DEFAULT_STORAGE_PATH, JsonSourceRepository
@@ -128,10 +128,10 @@ def build_parser() -> argparse.ArgumentParser:
     remove_parser = subparsers.add_parser("remove", help="Remove an unwanted data source.")
     remove_parser.add_argument("identifier", help="Source ID or name to remove.")
 
-    # collect
+    # collect (User Story 3: Automated Property Data Collection)
     collect_parser = subparsers.add_parser(
         "collect",
-        help="Collect property rows from active reliable CSV sources into Data/properties.csv.",
+        help="Automatically collect property records from configured data sources.",
     )
     collect_parser.add_argument(
         "--min-reliability",
@@ -140,15 +140,31 @@ def build_parser() -> argparse.ArgumentParser:
         help="Minimum reliability threshold (default: 0.5).",
     )
     collect_parser.add_argument(
+        "--type",
+        dest="source_type",
+        default=None,
+        help=f"Filter configured sources by type ({SourceType.choices_str()}).",
+    )
+    collect_parser.add_argument(
         "--persist",
         action="store_true",
-        help="Append collected rows to Data/properties.csv.",
+        help="Persist new non-duplicate records to Data/properties.csv (enabled by default).",
+    )
+    collect_parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Extract and report records without writing to Data/properties.csv.",
+    )
+    collect_parser.add_argument(
+        "--allow-duplicates",
+        action="store_true",
+        help="Disable duplicate property filtering during collection.",
     )
     collect_parser.add_argument(
         "--output-csv",
         type=Path,
         default=DEFAULT_PROPERTIES_CSV_PATH,
-        help=f"Target CSV path when --persist is set (default: {DEFAULT_PROPERTIES_CSV_PATH})",
+        help=f"Target CSV path for collected properties (default: {DEFAULT_PROPERTIES_CSV_PATH})",
     )
 
     # import-csv (User Story 2: CSV Data Importing)
@@ -240,6 +256,39 @@ def handle_import_csv_data(
     return 0
 
 
+# --- Interactive Automated Collection Handler (User Story 3) ---
+# Standalone interactive handler for User Story 3, also callable from a shared main.py menu.
+def handle_run_automated_collection(
+    manager: DataSourceManager | None = None,
+    target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> int:
+    """Run automated property collection across configured sources and print a report."""
+    mgr = manager or DataSourceManager()
+    min_rel = _prompt_optional_float(
+        "Minimum source reliability 0.0-1.0 (default 0.5): ",
+        input_fn,
+        output_fn,
+    )
+    threshold = 0.5 if min_rel is None else min_rel
+
+    try:
+        result = run_automated_collection(
+            manager=mgr,
+            min_reliability=threshold,
+            persist_to_properties_csv=True,
+            target_csv_path=target_csv_path,
+            deduplicate=True,
+        )
+    except DataSourceError as exc:
+        output_fn(f"\nError: {exc}")
+        return 1
+
+    output_fn("\n" + format_collection_report(result))
+    return 0
+
+
 # --- Interactive Console Menu ---
 # Menu handler matching Member 2's main.py style for easy fusion into a shared main menu.
 def handle_manage_property_data_sources(
@@ -248,7 +297,7 @@ def handle_manage_property_data_sources(
     output_fn: Callable[[str], None] = print,
     target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
 ) -> int:
-    """Run an interactive menu loop for managing property data sources and CSV imports."""
+    """Run an interactive menu loop for managing sources, CSV imports, and auto-collection."""
     mgr = manager or DataSourceManager()
     menu = (
         "\n" + "=" * 70 + "\n"
@@ -260,14 +309,15 @@ def handle_manage_property_data_sources(
         "  4. Remove an unwanted data source\n"
         "  5. View data source details\n"
         "  6. Import property data from CSV file\n"
-        "  7. Exit\n"
+        "  7. Run automated property data collection\n"
+        "  8. Exit\n"
         + "=" * 70
     )
 
     while True:
         output_fn(menu)
         try:
-            choice = input_fn("Select an option (1-7): ").strip()
+            choice = input_fn("Select an option (1-8): ").strip()
         except EOFError:
             output_fn("Exiting.")
             return 0
@@ -374,11 +424,19 @@ def handle_manage_property_data_sources(
             )
 
         elif choice == "7":
+            handle_run_automated_collection(
+                manager=mgr,
+                target_csv_path=target_csv_path,
+                input_fn=input_fn,
+                output_fn=output_fn,
+            )
+
+        elif choice == "8":
             output_fn("Goodbye.")
             return 0
 
         else:
-            output_fn("Invalid choice. Please enter a number from 1 to 7.")
+            output_fn("Invalid choice. Please enter a number from 1 to 8.")
 
 
 # --- CLI Entry Point ---
@@ -449,13 +507,15 @@ def main(
             return 0
 
         if args.command == "collect":
-            records = collect_from_registered_sources(
+            result = run_automated_collection(
                 manager=manager,
                 min_reliability=args.min_reliability,
-                persist_to_properties_csv=args.persist,
+                source_type=args.source_type,
+                persist_to_properties_csv=not args.no_save,
                 target_csv_path=args.output_csv,
+                deduplicate=not args.allow_duplicates,
             )
-            output_fn(f"Collected {len(records)} property records from reliable sources.")
+            output_fn(format_collection_report(result))
             return 0
 
         if args.command == "import-csv":

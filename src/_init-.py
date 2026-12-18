@@ -1,7 +1,7 @@
 # ==============================================================================
-# File: src/__init__.py
+# File: src/_init-.py
 # Purpose: Marks src as a Python package and exports User Story 1 (source management),
-#          User Story 2 (CSV importing), storage, and data collection APIs.
+#          User Story 2 (CSV importing), User Story 3 (automated collection), and storage APIs.
 # ==============================================================================
 
 """Real Estate Data Collection and Analysis Tool - Source Package."""
@@ -17,14 +17,22 @@ from src.csv_importer import (
     validate_csv_upload,
 )
 from src.data_collection import (
+    CollectionResult,
+    SourceCollectionStatus,
     collect_from_csv_source,
     collect_from_registered_sources,
+    deduplicate_property_records,
+    extract_property_records,
     fetch_raw_collected_data,
+    format_collection_report,
     generate_mock_collected_properties,
     get_reliable_sources,
+    import_csv_properties,
+    run_automated_collection,
 )
 from src.data_sources import DataSource, DataSourceManager, SourceRepository, SourceType
 from src.exceptions import (
+    CollectionError,
     DataSourceError,
     DuplicateSourceError,
     InvalidCsvFileError,
@@ -40,6 +48,8 @@ from src.file_storage import (
 # --- Exported Symbols ---
 # Defines symbols available when importing directly from `src`.
 __all__ = [
+    "CollectionError",
+    "CollectionResult",
     "CsvImportResult",
     "DataSource",
     "DataSourceError",
@@ -49,6 +59,7 @@ __all__ = [
     "InvalidSourceDataError",
     "JsonSourceRepository",
     "REQUIRED_CSV_COLUMNS",
+    "SourceCollectionStatus",
     "SourceNotFoundError",
     "SourceRepository",
     "SourceType",
@@ -56,12 +67,17 @@ __all__ = [
     "check_required_columns",
     "collect_from_csv_source",
     "collect_from_registered_sources",
+    "deduplicate_property_records",
+    "extract_property_records",
     "fetch_raw_collected_data",
+    "format_collection_report",
     "format_imported_records_table",
     "generate_mock_collected_properties",
     "get_reliable_sources",
     "import_csv_file",
+    "import_csv_properties",
     "load_properties_csv",
     "read_properties_from_csv",
+    "run_automated_collection",
     "validate_csv_upload",
 ]
