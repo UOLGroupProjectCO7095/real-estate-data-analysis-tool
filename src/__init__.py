@@ -1,5 +1,5 @@
 # ==============================================================================
-# File: src/_init-.py
+# File: src/__init__.py
 # Purpose: Marks src as a Python package and exports User Story 1 (source management),
 #          User Story 2 (CSV importing), User Story 3 (automated collection), and storage APIs.
 # ==============================================================================
