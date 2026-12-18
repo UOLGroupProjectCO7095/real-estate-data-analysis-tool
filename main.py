@@ -1,16 +1,16 @@
-# This is a sample Python script.
+# ==============================================================================
+# File: main.py
+# Purpose: Root entry point matching the team's repository layout (python main.py).
+# ==============================================================================
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+"""Main Entry Point - Property Data Source Management (Member 1 - Data Collection)."""
 
+# --- Imports ---
+import sys
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+from src.cli import main
 
-
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
-
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+# --- Application Entry Point ---
+# Delegate execution to the src.cli entry point and propagate exit status.
+if __name__ == "__main__":
+    sys.exit(main())
