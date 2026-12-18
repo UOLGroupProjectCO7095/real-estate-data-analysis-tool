@@ -1,12 +1,28 @@
 # ==============================================================================
 # File: src/__init__.py
-# Purpose: Marks src as a Python package and exports Sprint 01 (US1-US3) and
-#          Sprint 02 (US1: Price, US2: Location, US3: Specification Extraction) APIs.
+# Purpose: Marks src as a Python package and exports Sprint 01 (US1-US3),
+#          Sprint 02 (US1-US3), and Sprint 03 (US1: Collection Scheduling) APIs.
 # ==============================================================================
 
 """Real Estate Data Collection and Analysis Tool - Source Package."""
 
 # --- Public API Imports ---
+from src.collection_scheduler import (
+    CollectionSchedule,
+    CollectionScheduler,
+    JsonScheduleRepository,
+    ScheduledRunRecord,
+    ScheduleFrequency,
+    SchedulerCycleResult,
+    compute_next_run_at,
+    format_next_schedule_summary,
+    format_scheduler_cycle_report,
+    format_schedules_table,
+    parse_schedule_date,
+    parse_schedule_dates,
+    parse_schedule_time,
+    parse_weekdays,
+)
 from src.csv_importer import (
     REQUIRED_CSV_COLUMNS,
     CsvImportResult,
@@ -42,6 +58,7 @@ from src.exceptions import (
     InvalidSourceDataError,
     LocationExtractionError,
     PriceExtractionError,
+    ScheduleError,
     SourceNotFoundError,
     SpecificationExtractionError,
 )
@@ -104,6 +121,8 @@ __all__ = [
     "BEDROOM_FIELD_ALIASES",
     "CollectionError",
     "CollectionResult",
+    "CollectionSchedule",
+    "CollectionScheduler",
     "CsvImportResult",
     "DataSource",
     "DataSourceError",
@@ -113,6 +132,7 @@ __all__ = [
     "ExtractedSpecifications",
     "InvalidCsvFileError",
     "InvalidSourceDataError",
+    "JsonScheduleRepository",
     "JsonSourceRepository",
     "LOCATION_FIELD_ALIASES",
     "LocationExtractionError",
@@ -128,6 +148,10 @@ __all__ = [
     "PriceExtractionResult",
     "PriceIssue",
     "REQUIRED_CSV_COLUMNS",
+    "ScheduleError",
+    "ScheduleFrequency",
+    "ScheduledRunRecord",
+    "SchedulerCycleResult",
     "SourceCollectionStatus",
     "SourceNotFoundError",
     "SourceRepository",
@@ -139,6 +163,7 @@ __all__ = [
     "check_required_columns",
     "collect_from_csv_source",
     "collect_from_registered_sources",
+    "compute_next_run_at",
     "deduplicate_property_records",
     "extract_and_store_locations",
     "extract_and_store_prices",
@@ -161,8 +186,11 @@ __all__ = [
     "format_extracted_price",
     "format_imported_records_table",
     "format_location_extraction_report",
+    "format_next_schedule_summary",
     "format_price_extraction_report",
     "format_room_count",
+    "format_scheduler_cycle_report",
+    "format_schedules_table",
     "format_specification_extraction_report",
     "generate_mock_collected_properties",
     "get_reliable_sources",
@@ -172,6 +200,10 @@ __all__ = [
     "import_csv_file",
     "import_csv_properties",
     "load_properties_csv",
+    "parse_schedule_date",
+    "parse_schedule_dates",
+    "parse_schedule_time",
+    "parse_weekdays",
     "read_properties_from_csv",
     "run_automated_collection",
     "validate_csv_upload",

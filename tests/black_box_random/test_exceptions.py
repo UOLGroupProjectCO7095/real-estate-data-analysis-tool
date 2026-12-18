@@ -16,7 +16,7 @@ _pynguin_tracked = _pynguin_weakref.WeakSet()
 
 def _pynguin_deterministic_seed(self, x=None):
     if x is None:
-        x = 1797614979098356900
+        x = 1797621820988678800
     elif type(x).__hash__ is object.__hash__:
         x = f"{type(x).__module__}.{type(x).__name__}"
     _pynguin_orig_seed(self, x)
@@ -42,16 +42,17 @@ def _pynguin_restore_random():
 @pytest.fixture(autouse=True)
 def _pynguin_seed_random():
     _pynguin_random.Random.seed = _pynguin_deterministic_seed
-    _pynguin_random.seed(1797614979098356900)
+    _pynguin_random.seed(1797621820988678800)
     _pynguin_instances = getattr(
         _pynguin_random.Random.seed, "__pynguin_instances__", None
     )
     if _pynguin_instances is not None:
         for _inst in list(_pynguin_instances):
-            _inst.seed(1797614979098356900)
+            _inst.seed(1797621820988678800)
     yield
     _pynguin_random.Random.seed = _pynguin_orig_seed
 
 
 def test_0():
-    {"3": False, ".properties_": False, "edinburgh": 1206.15}
+    var_0 = exceptions_.InvalidSourceDataError()
+    assert isinstance(var_0, exceptions_.InvalidSourceDataError)

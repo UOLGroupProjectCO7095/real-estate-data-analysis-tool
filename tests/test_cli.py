@@ -14,6 +14,7 @@ from src.cli import (
     handle_extract_property_locations,
     handle_extract_property_prices,
     handle_extract_property_specifications,
+    handle_manage_collection_schedule,
     handle_manage_property_data_sources,
     handle_run_automated_collection,
     main,
@@ -270,7 +271,7 @@ class TestCli(unittest.TestCase):
                 "4",  # Remove
                 "County CSV",
                 "y",
-                "11",  # Exit
+                "12",  # Exit
             ]
         )
         outputs: list[str] = []
@@ -306,7 +307,7 @@ class TestCli(unittest.TestCase):
                 str(bad_csv),
                 "6",
                 str(valid_csv),
-                "11",
+                "12",
             ]
         )
         outputs: list[str] = []
@@ -341,7 +342,7 @@ class TestCli(unittest.TestCase):
             reliability_score=0.9,
         )
 
-        answers = iter(["7", "", "11"])
+        answers = iter(["7", "", "12"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -376,7 +377,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["8", "", "11"])
+        answers = iter(["8", "", "12"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -411,7 +412,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["9", "", "11"])
+        answers = iter(["9", "", "12"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -448,7 +449,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["10", "", "11"])
+        answers = iter(["10", "", "12"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -471,6 +472,110 @@ class TestCli(unittest.TestCase):
         )
         self.assertEqual(err_code, 1)
         self.assertIn("Error: Property data file not found", err_outputs[0])
+
+    # Verify CLI schedule subcommands (set, list, next, run, remove) and interactive option 11.
+    def test_cli_and_interactive_collection_scheduling(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        sched_path = tmp_dir / "schedules.json"
+        feed_csv = tmp_dir / "sched_feed.csv"
+        out_csv = tmp_dir / "sched_out.csv"
+        feed_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9501,studio,Leeds LS1,145,1,1,https://example.com/9501\n",
+            encoding="utf-8",
+        )
+        self._run(
+            "add",
+            "--name",
+            "Leeds Feed",
+            "--type",
+            "csv_feed",
+            "--location",
+            str(feed_csv),
+            "--reliability",
+            "0.95",
+        )
+
+        # CLI schedule-set
+        code, out, err = self._run(
+            "--schedule-storage",
+            str(sched_path),
+            "schedule-set",
+            "--name",
+            "Daily Sync",
+            "--frequency",
+            "daily",
+            "--time",
+            "09:00",
+            "--start-date",
+            "2099-01-01",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("Saved schedule 'Daily Sync'", out[0])
+        self.assertIn("2099-01-01T09:00:00", out[0])
+
+        # CLI schedule-next
+        code, out, _ = self._run("--schedule-storage", str(sched_path), "schedule-next")
+        self.assertEqual(code, 0)
+        self.assertIn("2099-01-01T09:00:00", out[0])
+
+        # CLI schedule-run using --now when due
+        code, out, _ = self._run(
+            "--schedule-storage",
+            str(sched_path),
+            "schedule-run",
+            "--now",
+            "2099-01-01T09:05:00",
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Executed Runs      : 1", out[0])
+        self.assertIn("PROP9501", out_csv.read_text(encoding="utf-8"))
+
+        # CLI schedule-remove
+        code, out, _ = self._run(
+            "--schedule-storage",
+            str(sched_path),
+            "schedule-remove",
+            "Daily Sync",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Removed schedule 'Daily Sync'", out[0])
+
+        # Interactive scheduling handler (and menu option 11)
+        from src.collection_scheduler import CollectionScheduler, JsonScheduleRepository
+
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        scheduler = CollectionScheduler(JsonScheduleRepository(sched_path))
+        answers = iter(
+            [
+                "11",  # Open scheduling submenu
+                "2",   # Set schedule
+                "Menu Daily",
+                "daily",
+                "10:15",
+                "2099-05-01",
+                "",    # default reliability
+                "1",   # View schedules & next run
+                "6",   # Back to main menu
+                "12",  # Exit
+            ]
+        )
+        outputs: list[str] = []
+        menu_code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=out_csv,
+            scheduler=scheduler,
+        )
+        self.assertEqual(menu_code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("Saved schedule 'Menu Daily'", joined)
+        self.assertIn("2099-05-01T10:15:00", joined)
+        self.assertTrue(callable(handle_manage_collection_schedule))
 
 
 if __name__ == "__main__":
