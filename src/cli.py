@@ -1,8 +1,7 @@
 # ==============================================================================
 # File: src/cli.py
-# Purpose: Provides CLI subcommands and interactive console handlers for Sprint 01 (US1-US3),
-#          Sprint 02 User Story 1 (Property Price Extraction), and Sprint 02 User Story 2
-#          (Property Location Extraction).
+# Purpose: Provides CLI subcommands and interactive console handlers for Sprint 01 (US1-US3)
+#          and Sprint 02 (US1: Price Extraction, US2: Location Extraction, US3: Spec Extraction).
 # ==============================================================================
 
 """Command-line and interactive interface for Property Data Source Management."""
@@ -25,6 +24,10 @@ from src.location_extractor import (
     format_location_extraction_report,
 )
 from src.price_extractor import extract_and_store_prices, format_price_extraction_report
+from src.specification_extractor import (
+    extract_and_store_specifications,
+    format_specification_extraction_report,
+)
 
 
 # --- Argument Parser Setup ---
@@ -242,6 +245,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="Only format the 'location' field without adding 'city', 'area', and 'postcode' columns.",
     )
 
+    # extract-specs (Sprint 02 - User Story 3: Property Specification Extraction)
+    specs_parser = subparsers.add_parser(
+        "extract-specs",
+        help="Identify, extract, and store bedrooms, bathrooms, and property type specifications.",
+    )
+    specs_parser.add_argument(
+        "--input-csv",
+        type=Path,
+        default=None,
+        help=f"Source CSV file of collected properties (default: {DEFAULT_PROPERTIES_CSV_PATH})",
+    )
+    specs_parser.add_argument(
+        "--output-csv",
+        type=Path,
+        default=None,
+        help="Destination CSV path (defaults to updating --input-csv).",
+    )
+    specs_parser.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Extract and report specifications without writing changes to CSV.",
+    )
+
     # interactive
     subparsers.add_parser("interactive", help="Launch interactive source management menu.")
 
@@ -413,6 +439,40 @@ def handle_extract_property_locations(
     return 0
 
 
+# --- Interactive Property Specification Extraction Handler (Sprint 02 - User Story 3) ---
+# Standalone interactive handler for Sprint 02 US3, also callable from a shared main.py menu.
+def handle_extract_property_specifications(
+    source_csv_path: str | Path | None = None,
+    target_csv_path: str | Path | None = None,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> int:
+    """Extract bedrooms, bathrooms, and property_type details, store with matching records, and report."""
+    effective_default = Path(source_csv_path) if source_csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH
+    try:
+        entered = input_fn(
+            f"Enter collected CSV path [press Enter for {effective_default}]: "
+        ).strip()
+    except EOFError:
+        return 0
+
+    chosen_source = Path(entered) if entered else effective_default
+    chosen_target = Path(target_csv_path) if target_csv_path is not None else chosen_source
+
+    try:
+        result = extract_and_store_specifications(
+            source_csv_path=chosen_source,
+            target_csv_path=chosen_target,
+            persist=True,
+        )
+    except DataSourceError as exc:
+        output_fn(f"\nError: {exc}")
+        return 1
+
+    output_fn("\n" + format_specification_extraction_report(result))
+    return 0
+
+
 # --- Interactive Console Menu ---
 # Menu handler matching Member 2's main.py style for easy fusion into a shared main menu.
 def handle_manage_property_data_sources(
@@ -421,7 +481,7 @@ def handle_manage_property_data_sources(
     output_fn: Callable[[str], None] = print,
     target_csv_path: str | Path | None = None,
 ) -> int:
-    """Run an interactive menu loop for managing sources, CSV imports, collection, prices, and locations."""
+    """Run an interactive menu loop for managing sources, CSV imports, collection, prices, locations, and specs."""
     mgr = manager or DataSourceManager()
     resolved_csv_path = Path(target_csv_path) if target_csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH
     menu = (
@@ -437,14 +497,15 @@ def handle_manage_property_data_sources(
         "  7. Run automated property data collection\n"
         "  8. Extract property prices from collected data\n"
         "  9. Extract property locations from collected data\n"
-        " 10. Exit\n"
+        " 10. Extract property specifications from collected data\n"
+        " 11. Exit\n"
         + "=" * 70
     )
 
     while True:
         output_fn(menu)
         try:
-            choice = input_fn("Select an option (1-10): ").strip()
+            choice = input_fn("Select an option (1-11): ").strip()
         except EOFError:
             output_fn("Exiting.")
             return 0
@@ -575,11 +636,19 @@ def handle_manage_property_data_sources(
             )
 
         elif choice == "10":
+            handle_extract_property_specifications(
+                source_csv_path=resolved_csv_path,
+                target_csv_path=resolved_csv_path,
+                input_fn=input_fn,
+                output_fn=output_fn,
+            )
+
+        elif choice == "11":
             output_fn("Goodbye.")
             return 0
 
         else:
-            output_fn("Invalid choice. Please enter a number from 1 to 10.")
+            output_fn("Invalid choice. Please enter a number from 1 to 11.")
 
 
 # --- CLI Entry Point ---
@@ -696,6 +765,15 @@ def main(
                 include_component_columns=not args.no_components,
             )
             output_fn(format_location_extraction_report(result))
+            return 0
+
+        if args.command == "extract-specs":
+            result = extract_and_store_specifications(
+                source_csv_path=args.input_csv,
+                target_csv_path=args.output_csv,
+                persist=not args.no_save,
+            )
+            output_fn(format_specification_extraction_report(result))
             return 0
     except DataSourceError as exc:
         err_out(f"Error: {exc}")

@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/exceptions.py
 # Purpose: Defines domain exceptions for Sprint 01 (US1-US3) and Sprint 02
-#          (User Story 1: Price Extraction, User Story 2: Location Extraction).
+#          (US1: Price Extraction, US2: Location Extraction, US3: Specification Extraction).
 # ==============================================================================
 
 """Domain exceptions for property data source management."""
@@ -51,3 +51,9 @@ class PriceExtractionError(DataSourceError):
 # Raised when a location extraction source file or input dataset cannot be processed.
 class LocationExtractionError(DataSourceError):
     """Raised when property location extraction encounters an invalid source or input."""
+
+
+# --- Specification Extraction Exceptions (Sprint 02 - User Story 3) ---
+# Raised when a specification extraction source file or input dataset cannot be processed.
+class SpecificationExtractionError(DataSourceError):
+    """Raised when property specification extraction encounters an invalid source or input."""

@@ -15,6 +15,7 @@ import src.data_collection as data_collection
 import src.file_storage as file_storage
 import src.location_extractor as location_extractor
 import src.price_extractor as price_extractor
+import src.specification_extractor as specification_extractor
 
 
 @pytest.fixture(autouse=True)
@@ -29,3 +30,4 @@ def _isolate_pynguin_filesystem(tmp_path, monkeypatch):
     monkeypatch.setattr(data_collection, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
     monkeypatch.setattr(location_extractor, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
     monkeypatch.setattr(price_extractor, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
+    monkeypatch.setattr(specification_extractor, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)

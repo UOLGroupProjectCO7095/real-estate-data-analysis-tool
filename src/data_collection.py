@@ -1,9 +1,8 @@
 # ==============================================================================
 # File: src/data_collection.py
 # Purpose: Implements Member 1 data collection hooks compatible with Member 2 (data_cleaning.py)
-#          and Member 4 (Property schema), integrating Sprint 01 (US1-US3),
-#          Sprint 02 User Story 1 (Property Price Extraction), and Sprint 02 User Story 2
-#          (Property Location Extraction).
+#          and Member 4 (Property schema), integrating Sprint 01 (US1-US3) and
+#          Sprint 02 (US1: Price Extraction, US2: Location Extraction, US3: Spec Extraction).
 # ==============================================================================
 
 """Data Collection Module (Member 1 - Data Collection)."""
@@ -55,6 +54,12 @@ from src.price_extractor import (
     extract_property_price,
     format_extracted_price,
     identify_price_info,
+)
+from src.specification_extractor import (
+    SpecificationExtractionResult,
+    extract_and_store_specifications,
+    extract_specification_details,
+    format_room_count,
 )
 
 # --- Automated Collection Models & Constants (User Story 3) ---
@@ -234,6 +239,15 @@ def _normalize_single_record(raw: dict[str, Any], default_url: str = "") -> dict
         parsed_location = extract_location_details(detected_raw_location)
         if parsed_location is not None:
             normalized["location"] = parsed_location.formatted_location
+
+    # Identify and normalize bedrooms, bathrooms, and property_type specifications.
+    specs = extract_specification_details(lowered)
+    if specs.bedrooms is not None:
+        normalized["bedrooms"] = format_room_count(specs.bedrooms)
+    if specs.bathrooms is not None:
+        normalized["bathrooms"] = format_room_count(specs.bathrooms)
+    if specs.property_type:
+        normalized["property_type"] = specs.property_type
 
     if not normalized["listing_url"] and default_url.startswith(("http://", "https://")):
         normalized["listing_url"] = default_url
@@ -681,6 +695,23 @@ def extract_collected_property_locations(
         target_csv_path=target_csv_path,
         persist=persist,
         include_component_columns=include_component_columns,
+    )
+
+
+# Sprint 02 User Story 3 hook: identify, extract, and store bedrooms, bathrooms, property_type.
+def extract_collected_property_specifications(
+    records: list[dict[str, Any]] | None = None,
+    *,
+    source_csv_path: str | Path | None = None,
+    target_csv_path: str | Path | None = None,
+    persist: bool = True,
+) -> SpecificationExtractionResult:
+    """Extract bedrooms, bathrooms, and property_type from collected data and store with records."""
+    return extract_and_store_specifications(
+        records=records,
+        source_csv_path=source_csv_path,
+        target_csv_path=target_csv_path,
+        persist=persist,
     )
 
 

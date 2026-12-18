@@ -13,6 +13,7 @@ import unittest
 from src.cli import (
     handle_extract_property_locations,
     handle_extract_property_prices,
+    handle_extract_property_specifications,
     handle_manage_property_data_sources,
     handle_run_automated_collection,
     main,
@@ -218,6 +219,34 @@ class TestCli(unittest.TestCase):
         self.assertIn("London", saved_text)
         self.assertIn("NW1 8QH", saved_text)
 
+    # Verify CLI extract-specs subcommand extracts bedrooms, bathrooms, and property_type.
+    def test_cli_extract_specs_and_report(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        in_csv = tmp_dir / "collected_specs.csv"
+        out_csv = tmp_dir / "extracted_specs.csv"
+        in_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP8501,Semi Detached,Leeds LS6,340000,3 beds,1.5 baths,https://example.com/8501\n"
+            "PROP8502,N/A,Manchester,210000,,unknown,https://example.com/8502\n",
+            encoding="utf-8",
+        )
+
+        code, out, err = self._run(
+            "extract-specs",
+            "--input-csv",
+            str(in_csv),
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("PROPERTY SPECIFICATION EXTRACTION REPORT", out[0])
+        self.assertIn("Complete Specs       : 1", out[0])
+        self.assertIn("All Missing Specs    : 1", out[0])
+        saved_text = out_csv.read_text(encoding="utf-8")
+        self.assertIn("semi-detached", saved_text)
+        self.assertIn(",3,1.5,", saved_text)
+
     # Verify interactive console menu prompts for adding, listing, updating, and removing.
     def test_interactive_menu_flow(self) -> None:
         answers = iter(
@@ -241,7 +270,7 @@ class TestCli(unittest.TestCase):
                 "4",  # Remove
                 "County CSV",
                 "y",
-                "10",  # Exit
+                "11",  # Exit
             ]
         )
         outputs: list[str] = []
@@ -277,7 +306,7 @@ class TestCli(unittest.TestCase):
                 str(bad_csv),
                 "6",
                 str(valid_csv),
-                "10",
+                "11",
             ]
         )
         outputs: list[str] = []
@@ -312,7 +341,7 @@ class TestCli(unittest.TestCase):
             reliability_score=0.9,
         )
 
-        answers = iter(["7", "", "10"])
+        answers = iter(["7", "", "11"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -347,7 +376,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["8", "", "10"])
+        answers = iter(["8", "", "11"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -382,7 +411,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["9", "", "10"])
+        answers = iter(["9", "", "11"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -402,6 +431,41 @@ class TestCli(unittest.TestCase):
         err_outputs: list[str] = []
         err_code = handle_extract_property_locations(
             source_csv_path=tmp_dir / "missing_locations.csv",
+            input_fn=lambda _prompt: "",
+            output_fn=err_outputs.append,
+        )
+        self.assertEqual(err_code, 1)
+        self.assertIn("Error: Property data file not found", err_outputs[0])
+
+    # Verify interactive option 10 extracts specifications and handles missing CSV files cleanly.
+    def test_interactive_extract_specs_option(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        target_csv = tmp_dir / "menu_specs.csv"
+        target_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP8601,en suite,Bristol BS8,165,1,1 bath,https://example.com/8601\n"
+            "PROP8602,house,Bristol,250000,TBD,2,https://example.com/8602\n",
+            encoding="utf-8",
+        )
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        answers = iter(["10", "", "11"])
+        outputs: list[str] = []
+        code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=target_csv,
+        )
+        self.assertEqual(code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("PROPERTY SPECIFICATION EXTRACTION REPORT", joined)
+        self.assertIn("Complete Specs       : 1", joined)
+        self.assertIn("Partial Specs        : 1", joined)
+        self.assertIn(",ensuite,", target_csv.read_text(encoding="utf-8"))
+
+        err_outputs: list[str] = []
+        err_code = handle_extract_property_specifications(
+            source_csv_path=tmp_dir / "missing_specs.csv",
             input_fn=lambda _prompt: "",
             output_fn=err_outputs.append,
         )

@@ -16,7 +16,7 @@ _pynguin_tracked = _pynguin_weakref.WeakSet()
 
 def _pynguin_deterministic_seed(self, x=None):
     if x is None:
-        x = 1797611885620424600
+        x = 1797615097071636800
     elif type(x).__hash__ is object.__hash__:
         x = f"{type(x).__module__}.{type(x).__name__}"
     _pynguin_orig_seed(self, x)
@@ -32,7 +32,7 @@ import src.data_collection
 
 data_collection_ = sys.modules["src.data_collection"]
 import re
-from src.data_collection import CollectionResult
+from src.data_collection import SourceCollectionStatus
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -44,19 +44,19 @@ def _pynguin_restore_random():
 @pytest.fixture(autouse=True)
 def _pynguin_seed_random():
     _pynguin_random.Random.seed = _pynguin_deterministic_seed
-    _pynguin_random.seed(1797611885620424600)
+    _pynguin_random.seed(1797615097071636800)
     _pynguin_instances = getattr(
         _pynguin_random.Random.seed, "__pynguin_instances__", None
     )
     if _pynguin_instances is not None:
         for _inst in list(_pynguin_instances):
-            _inst.seed(1797611885620424600)
+            _inst.seed(1797615097071636800)
     yield
     _pynguin_random.Random.seed = _pynguin_orig_seed
 
 
 def test_0():
-    data_collection_.get_reliable_sources()
+    data_collection_.extract_property_records(raw_payload=[False])
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -69,8 +69,8 @@ def test_0():
 
 
 def test_1():
-    data_collection_.run_automated_collection(
-        manager=None, persist_to_properties_csv=False
+    data_collection_.extract_property_records(
+        raw_payload=b"\x85N\xd9\xbf\x8c\xd1\x15v\xc4\x86\xf1\x86\xe1\t"
     )
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
@@ -84,7 +84,18 @@ def test_1():
 
 
 def test_2():
-    data_collection_.extract_property_records(raw_payload=["-wCWoxWD\t"])
+    var_33 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_33, data_collection_._PropertyHtmlParser)
+    assert var_33.convert_charrefs is True
+    assert var_33.scripting is False
+    assert var_33.rawdata == ""
+    assert var_33.lasttag == "???"
+    assert var_33.interesting == re.compile("[&<]")
+    assert var_33.cdata_elem is None
+    assert var_33.lineno == 1
+    assert var_33.offset == 0
+    assert var_33.json_ld_blocks == []
+    assert var_33.html_records == []
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -96,353 +107,14 @@ def test_2():
     )
 
 
+@pytest.mark.xfail(strict=True)
 def test_3():
-    data_collection_.extract_property_records(raw_payload=1316.13)
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-
-
-@pytest.mark.xfail(strict=True)
-def test_4():
-    var_4 = lambda *args, **kwargs: []
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    data_collection_.extract_property_records(raw_payload=var_4)
-    var_6 = "\\u1%sA\rQ,*?t;,7#_"
-    assert var_6 == "\\u1%sA\rQ,*?t;,7#_"
-    var_7 = 'Iw"(moeCqvs1'
-    assert var_7 == 'Iw"(moeCqvs1'
-    data_collection_.collect_from_registered_sources()
-    var_19 = -207.35
-    assert var_19 == pytest.approx(-207.35, abs=0.01, rel=0.01)
-    data_collection_.run_automated_collection(
-        manager=[":8", '<N-3g;Q.vB"', -2558],
-        min_reliability=var_19,
-        target_csv_path=[1669.66],
-        fetch_fn=2,
-    )
-
-
-def test_5():
-    data_collection_.collect_from_registered_sources(manager=None)
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-
-
-def test_6():
-    data_collection_.fetch_raw_collected_data(manager={"XH/o", "sig:rtownhouse"})
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-
-
-def test_7():
-    var_0 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_0, data_collection_._PropertyHtmlParser)
-    assert var_0.convert_charrefs is True
-    assert var_0.scripting is False
-    assert var_0.rawdata == ""
-    assert var_0.lasttag == "???"
-    assert var_0.interesting == re.compile("[&<]")
-    assert var_0.cdata_elem is None
-    assert var_0.lineno == 1
-    assert var_0.offset == 0
-    assert var_0.json_ld_blocks == []
-    assert var_0.html_records == []
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-
-
-@pytest.mark.xfail(strict=True)
-def test_8():
-    data_collection_.import_csv_properties(file_path=b"l8\x98V\xd0")
-
-
-@pytest.mark.xfail(strict=True)
-def test_9():
-    data_collection_.extract_property_records(raw_payload=["-wCWoxWD\t"])
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    data_collection_.get_reliable_sources()
-    var_4 = data_collection_.fetch_raw_collected_data(
-        manager=False, include_registered_csv_sources=True
-    )
-    var_5 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_5, data_collection_._PropertyHtmlParser)
-    assert var_5.convert_charrefs is True
-    assert var_5.scripting is False
-    assert var_5.rawdata == ""
-    assert var_5.lasttag == "???"
-    assert var_5.interesting == re.compile("[&<]")
-    assert var_5.cdata_elem is None
-    assert var_5.lineno == 1
-    assert var_5.offset == 0
-    assert var_5.json_ld_blocks == []
-    assert var_5.html_records == []
-    var_5.handle_endtag(tag="S1")
-    data_collection_.extract_property_records(raw_payload=lambda *args, **kwargs: 1000)
-    var_8 = "18.;(?]>5w&P]8H"
-    assert var_8 == "18.;(?]>5w&P]8H"
-    var_9 = "\n    Read and validate property records from an uploaded CSV file.\n    Raises InvalidCsvFileError if the file is invalid, unreadable, or missing required columns.\n    MIdentify, extract, and store property prices from collected property data."
-    assert (
-        var_9
-        == "\n    Read and validate property records from an uploaded CSV file.\n    Raises InvalidCsvFileError if the file is invalid, unreadable, or missing required columns.\n    MIdentify, extract, and store property prices from collected property data."
-    )
-    var_16 = lambda *args, **kwargs: [-43, 4678, -1499.87]
-    data_collection_.extract_collected_property_prices(
-        source_csv_path=var_4, target_csv_path=var_9, persist=var_16
-    )
-
-
-def test_10():
-    var_24 = True
-    assert var_24 is True
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_25 = False
-    assert var_25 is False
-    data_collection_.run_automated_collection(
-        persist_to_properties_csv=var_24, deduplicate=var_25
-    )
-
-
-@pytest.mark.xfail(strict=True)
-def test_11():
-    data_collection_.extract_property_records(raw_payload=["-wCWoxWD\t"])
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_5 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_5, data_collection_._PropertyHtmlParser)
-    assert var_5.convert_charrefs is True
-    assert var_5.scripting is False
-    assert var_5.rawdata == ""
-    assert var_5.lasttag == "???"
-    assert var_5.interesting == re.compile("[&<]")
-    assert var_5.cdata_elem is None
-    assert var_5.lineno == 1
-    assert var_5.offset == 0
-    assert var_5.json_ld_blocks == []
-    assert var_5.html_records == []
-    var_5.handle_endtag(tag="S1")
-    data_collection_.deduplicate_property_records(new_records=-133)
-
-
-@pytest.mark.xfail(strict=True)
-def test_12():
-    var_3 = -3809
-    assert var_3 == -3809
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_7 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_7, data_collection_._PropertyHtmlParser)
-    assert var_7.convert_charrefs is True
-    assert var_7.scripting is False
-    assert var_7.rawdata == ""
-    assert var_7.lasttag == "???"
-    assert var_7.interesting == re.compile("[&<]")
-    assert var_7.cdata_elem is None
-    assert var_7.lineno == 1
-    assert var_7.offset == 0
-    assert var_7.json_ld_blocks == []
-    assert var_7.html_records == []
-    var_8 = "\t\x0c*\x0c+"
-    assert var_8 == "\t\x0c*\x0c+"
-    data_collection_.deduplicate_property_records(
-        new_records=[-1502, var_7], existing_records=var_8
-    )
-
-
-@pytest.mark.xfail(strict=True)
-def test_13():
-    var_0 = ("n8S1))",)
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    data_collection_.extract_property_records(raw_payload=var_0)
-    var_4 = lambda *args, **kwargs: []
-    data_collection_.extract_property_records(raw_payload=var_4)
-    var_7 = 'Iw"(moeCqvs1'
-    assert var_7 == 'Iw"(moeCqvs1'
-    var_8 = -1124
-    assert var_8 == -1124
-    var_37 = 2606
-    assert var_37 == 2606
-    var_38 = "o<9:M~lZr|:\r"
-    assert var_38 == "o<9:M~lZr|:\r"
-    data_collection_.get_reliable_sources()
-    data_collection_.fetch_raw_collected_data(csv_path=complex(2003.161, -3828.8447106))
-
-
-def test_14():
-    data_collection_.extract_property_records(raw_payload=complex(187.6, -2905.9049))
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_7 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_7, data_collection_._PropertyHtmlParser)
-    assert var_7.convert_charrefs is True
-    assert var_7.scripting is False
-    assert var_7.rawdata == ""
-    assert var_7.lasttag == "???"
-    assert var_7.interesting == re.compile("[&<]")
-    assert var_7.cdata_elem is None
-    assert var_7.lineno == 1
-    assert var_7.offset == 0
-    assert var_7.json_ld_blocks == []
-    assert var_7.html_records == []
-    var_8 = '4!7"\\"'
-    assert var_8 == '4!7"\\"'
-    var_7.handle_data(data=var_8)
-
-
-@pytest.mark.xfail(strict=True)
-def test_15():
-    data_collection_.extract_property_records(
-        raw_payload=3756.69, source=b"\xb3\x15\xec\x13/\x15UY\x9b\x1ew"
-    )
-
-
-def test_16():
-    var_18 = data_collection_.generate_mock_collected_properties()
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    data_collection_.deduplicate_property_records(
-        new_records=var_18, ignored_urls=var_18
-    )
-    var_28 = -1540
-    assert var_28 == -1540
-
-
-def test_17():
-    data_collection_.generate_mock_collected_properties()
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-
-
-@pytest.mark.xfail(strict=True)
-def test_18():
-    var_7 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_7, data_collection_._PropertyHtmlParser)
-    assert var_7.convert_charrefs is True
-    assert var_7.scripting is False
-    assert var_7.rawdata == ""
-    assert var_7.lasttag == "???"
-    assert var_7.interesting == re.compile("[&<]")
-    assert var_7.cdata_elem is None
-    assert var_7.lineno == 1
-    assert var_7.offset == 0
-    assert var_7.json_ld_blocks == []
-    assert var_7.html_records == []
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_8 = "\t\x0c*\x0c+"
-    assert var_8 == "\t\x0c*\x0c+"
     data_collection_.extract_collected_property_locations()
 
 
 @pytest.mark.xfail(strict=True)
-def test_19():
-    data_collection_.generate_mock_collected_properties(count=-687, manager=3)
-
-
-@pytest.mark.xfail(strict=True)
-def test_20():
-    data_collection_.extract_property_records(raw_payload=["-wCWoxWD\t"])
+def test_4():
+    data_collection_.extract_property_records(raw_payload=lambda *args, **kwargs: True)
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -452,29 +124,126 @@ def test_20():
         "bathrooms",
         "listing_url",
     )
+    var_19 = False
+    assert var_19 is False
+    var_28 = 'DUhfSi."9'
+    assert var_28 == 'DUhfSi."9'
+    data_collection_.extract_collected_property_specifications(persist=var_28)
+
+
+@pytest.mark.xfail(strict=True)
+def test_5():
+    data_collection_.extract_property_records(
+        raw_payload="+ uezi%mr<hr,f+h|7z< b6z\nu~kjiju)\\y\x0c"
+    )
+
+
+@pytest.mark.xfail(strict=True)
+def test_6():
+    data_collection_.extract_property_records(
+        raw_payload="studio apartmentsemi-detached"
+    )
+
+
+@pytest.mark.xfail(strict=True)
+def test_7():
+    var_1 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_1, data_collection_._PropertyHtmlParser)
+    assert var_1.convert_charrefs is True
+    assert var_1.scripting is False
+    assert var_1.rawdata == ""
+    assert var_1.lasttag == "???"
+    assert var_1.interesting == re.compile("[&<]")
+    assert var_1.cdata_elem is None
+    assert var_1.lineno == 1
+    assert var_1.offset == 0
+    assert var_1.json_ld_blocks == []
+    assert var_1.html_records == []
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_1.handle_starttag(tag="<", attrs=[1110.25])
+
+
+@pytest.mark.xfail(strict=True)
+def test_8():
+    data_collection_.generate_mock_collected_properties(
+        manager=complex(-466.0, 202.398046)
+    )
+
+
+@pytest.mark.xfail(strict=True)
+def test_9():
+    data_collection_.import_csv_properties(file_path=complex(82.6, -2146.45611))
+
+
+@pytest.mark.xfail(strict=True)
+def test_10():
+    var_36 = -372
+    assert var_36 == -372
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    data_collection_.extract_collected_property_prices(source_csv_path=var_36)
+
+
+@pytest.mark.xfail(strict=True)
+def test_11():
+    var_7 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_7, data_collection_._PropertyHtmlParser)
+    assert var_7.convert_charrefs is True
+    assert var_7.scripting is False
+    assert var_7.rawdata == ""
+    assert var_7.lasttag == "???"
+    assert var_7.interesting == re.compile("[&<]")
+    assert var_7.cdata_elem is None
+    assert var_7.lineno == 1
+    assert var_7.offset == 0
+    assert var_7.json_ld_blocks == []
+    assert var_7.html_records == []
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_9 = True
+    assert var_9 is True
+    data_collection_.run_automated_collection(
+        manager={False, -1148.64, -874}, deduplicate=var_9
+    )
+
+
+def test_12():
+    data_collection_.generate_mock_collected_properties(count=3)
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+
+
+def test_13():
     data_collection_.get_reliable_sources()
-    data_collection_.fetch_raw_collected_data(
-        manager=False, include_registered_csv_sources=True
-    )
-    var_5 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_5, data_collection_._PropertyHtmlParser)
-    assert var_5.convert_charrefs is True
-    assert var_5.scripting is False
-    assert var_5.rawdata == ""
-    assert var_5.lasttag == "???"
-    assert var_5.interesting == re.compile("[&<]")
-    assert var_5.cdata_elem is None
-    assert var_5.lineno == 1
-    assert var_5.offset == 0
-    assert var_5.json_ld_blocks == []
-    assert var_5.html_records == []
-    var_5.handle_endtag(tag="S1")
-    data_collection_.deduplicate_property_records(new_records=-133)
-
-
-@pytest.mark.xfail(strict=True)
-def test_21():
-    data_collection_.generate_mock_collected_properties(count=2160, manager=None)
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -484,40 +253,10 @@ def test_21():
         "bathrooms",
         "listing_url",
     )
-    var_26 = -2702.23
-    assert var_26 == pytest.approx(-2702.23, abs=0.01, rel=0.01)
-    data_collection_.run_automated_collection(deduplicate=True)
-    var_28 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_28, data_collection_._PropertyHtmlParser)
-    assert var_28.convert_charrefs is True
-    assert var_28.scripting is False
-    assert var_28.rawdata == ""
-    assert var_28.lasttag == "???"
-    assert var_28.interesting == re.compile("[&<]")
-    assert var_28.cdata_elem is None
-    assert var_28.lineno == 1
-    assert var_28.offset == 0
-    assert var_28.json_ld_blocks == []
-    assert var_28.html_records == []
-    var_29 = "Extract and report locations without writing changes to CSV."
-    assert var_29 == "Extract and report locations without writing changes to CSV."
-    var_28.handle_starttag(tag=var_29, attrs=var_26)
 
 
-@pytest.mark.xfail(strict=True)
-def test_22():
-    var_7 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_7, data_collection_._PropertyHtmlParser)
-    assert var_7.convert_charrefs is True
-    assert var_7.scripting is False
-    assert var_7.rawdata == ""
-    assert var_7.lasttag == "???"
-    assert var_7.interesting == re.compile("[&<]")
-    assert var_7.cdata_elem is None
-    assert var_7.lineno == 1
-    assert var_7.offset == 0
-    assert var_7.json_ld_blocks == []
-    assert var_7.html_records == []
+def test_14():
+    data_collection_.run_automated_collection(fetch_fn={}, timeout=-239.94)
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -526,133 +265,16 @@ def test_22():
         "bedrooms",
         "bathrooms",
         "listing_url",
-    )
-    var_8 = "\t\x0c*\x0c+"
-    assert var_8 == "\t\x0c*\x0c+"
-    var_14 = 5074
-    assert var_14 == 5074
-    var_15 = 0
-    assert var_15 == 0
-    var_16 = data_collection_.CollectionResult(
-        sources_evaluated=var_14,
-        sources_processed=[-1919.68],
-        sources_succeeded=var_14,
-        sources_failed=var_14,
-        total_extracted=var_14,
-        duplicates_skipped=var_14,
-        new_records_collected=var_8,
-        records_persisted=var_15,
-        target_csv_path=var_7,
-        collected_at=var_8,
-        source_statuses=5786.33,
-    )
-    assert isinstance(var_16, data_collection_.CollectionResult)
-    assert var_16.sources_evaluated == 5074
-    assert var_16.sources_processed == [-1919.68]
-    assert var_16.sources_succeeded == 5074
-    assert var_16.sources_failed == 5074
-    assert var_16.total_extracted == 5074
-    assert var_16.duplicates_skipped == 5074
-    assert var_16.new_records_collected == "\t\x0c*\x0c+"
-    assert var_16.records_persisted == 0
-    assert isinstance(var_16.target_csv_path, data_collection_._PropertyHtmlParser)
-    assert var_16.collected_at == "\t\x0c*\x0c+"
-    assert var_16.source_statuses == pytest.approx(5786.33, abs=0.01, rel=0.01)
-    assert var_16.collected_records == []
-    data_collection_.format_collection_report(result=var_16)
-
-
-def test_23():
-    var_7 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_7, data_collection_._PropertyHtmlParser)
-    assert var_7.convert_charrefs is True
-    assert var_7.scripting is False
-    assert var_7.rawdata == ""
-    assert var_7.lasttag == "???"
-    assert var_7.interesting == re.compile("[&<]")
-    assert var_7.cdata_elem is None
-    assert var_7.lineno == 1
-    assert var_7.offset == 0
-    assert var_7.json_ld_blocks == []
-    assert var_7.html_records == []
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_8 = "\t\x0c*\x0c+"
-    assert var_8 == "\t\x0c*\x0c+"
-    var_14 = 5074
-    assert var_14 == 5074
-    var_15 = 0
-    assert var_15 == 0
-    var_16 = data_collection_.CollectionResult(
-        sources_evaluated=var_15,
-        sources_processed=3,
-        sources_succeeded=-2880,
-        sources_failed=-1389,
-        total_extracted=1,
-        duplicates_skipped=1,
-        new_records_collected=var_15,
-        records_persisted=var_15,
-        target_csv_path=" \x0cG\t8*9nwg`z_",
-        collected_at=var_8,
-    )
-    assert var_16 == CollectionResult(
-        sources_evaluated=0,
-        sources_processed=3,
-        sources_succeeded=-2880,
-        sources_failed=-1389,
-        total_extracted=1,
-        duplicates_skipped=1,
-        new_records_collected=0,
-        records_persisted=0,
-        target_csv_path=" \x0cG\t8*9nwg`z_",
-        collected_at="\t\x0c*\x0c+",
-        source_statuses=[],
-        collected_records=[],
-    )
-    var_17 = data_collection_.format_collection_report(result=var_16)
-    assert (
-        var_17
-        == "======================================================================\n              AUTOMATED PROPERTY COLLECTION REPORT              \n======================================================================\nCollected At       : \t\x0c*\x0c+\nSources Evaluated  : 0\nSources Processed  : 3 (succeeded: -2880, failed: -1389)\nRecords Extracted  : 1\nDuplicates Skipped : 1\nNew Records Added  : 0\nRecords Persisted  : 0 ->  \x0cG\t8*9nwg`z_\n======================================================================"
     )
 
 
 @pytest.mark.xfail(strict=True)
-def test_24():
-    var_0 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_0, data_collection_._PropertyHtmlParser)
-    assert var_0.convert_charrefs is True
-    assert var_0.scripting is False
-    assert var_0.rawdata == ""
-    assert var_0.lasttag == "???"
-    assert var_0.interesting == re.compile("[&<]")
-    assert var_0.cdata_elem is None
-    assert var_0.lineno == 1
-    assert var_0.offset == 0
-    assert var_0.json_ld_blocks == []
-    assert var_0.html_records == []
-    assert data_collection_.PROPERTY_CSV_FIELDS == (
-        "property_id",
-        "property_type",
-        "location",
-        "price",
-        "bedrooms",
-        "bathrooms",
-        "listing_url",
-    )
-    var_1 = "T8.BW\x0bu\t\x0b\\-M$@*|Jre"
-    assert var_1 == "T8.BW\x0bu\t\x0b\\-M$@*|Jre"
-    var_0.handle_starttag(tag=var_1, attrs=var_1)
+def test_15():
+    data_collection_.extract_property_records(raw_payload=True, source=" ,;-,scripw")
 
 
-def test_25():
-    data_collection_.extract_property_records(raw_payload={})
+def test_16():
+    data_collection_.fetch_raw_collected_data(manager=None)
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -664,19 +286,19 @@ def test_25():
     )
 
 
-def test_26():
-    var_0 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_0, data_collection_._PropertyHtmlParser)
-    assert var_0.convert_charrefs is True
-    assert var_0.scripting is False
-    assert var_0.rawdata == ""
-    assert var_0.lasttag == "???"
-    assert var_0.interesting == re.compile("[&<]")
-    assert var_0.cdata_elem is None
-    assert var_0.lineno == 1
-    assert var_0.offset == 0
-    assert var_0.json_ld_blocks == []
-    assert var_0.html_records == []
+def test_17():
+    var_34 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_34, data_collection_._PropertyHtmlParser)
+    assert var_34.convert_charrefs is True
+    assert var_34.scripting is False
+    assert var_34.rawdata == ""
+    assert var_34.lasttag == "???"
+    assert var_34.interesting == re.compile("[&<]")
+    assert var_34.cdata_elem is None
+    assert var_34.lineno == 1
+    assert var_34.offset == 0
+    assert var_34.json_ld_blocks == []
+    assert var_34.html_records == []
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -686,16 +308,56 @@ def test_26():
         "bathrooms",
         "listing_url",
     )
-    var_0.handle_starttag(tag="ensuite4\t\x0c*\x0cy+4townhouse", attrs=[])
+    var_34.handle_starttag(tag="aQ5H'(Z.I2|FZ", attrs=[])
 
 
 @pytest.mark.xfail(strict=True)
-def test_27():
+def test_18():
+    data_collection_.extract_property_records(raw_payload=complex)
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    data_collection_.fetch_raw_collected_data(include_registered_csv_sources=True)
+    data_collection_.extract_collected_property_locations()
+
+
+def test_19():
+    var_15 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_15, data_collection_._PropertyHtmlParser)
+    assert var_15.convert_charrefs is True
+    assert var_15.scripting is False
+    assert var_15.rawdata == ""
+    assert var_15.lasttag == "???"
+    assert var_15.interesting == re.compile("[&<]")
+    assert var_15.cdata_elem is None
+    assert var_15.lineno == 1
+    assert var_15.offset == 0
+    assert var_15.json_ld_blocks == []
+    assert var_15.html_records == []
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_15.handle_data(data="+ uezi%mr<hr,f+h|")
+
+
+def test_20():
     data_collection_.extract_property_records(
         raw_payload={
-            "reliability_score": -885.46,
-            "ID:          ": "': file is not valid UTF-8 text.",
-            "              AUTOMATED PROPERTY COLLECTION REPORT              ": -845.3,
+            "5": 'rl"RlQ746=xYsLH:Ac',
+            ")\\s*[-\\s]*(?:bedrooms?|beds?|br)\\b": "/\x0c",
+            "Collected At       : ": True,
         }
     )
     assert data_collection_.PROPERTY_CSV_FIELDS == (
@@ -707,9 +369,94 @@ def test_27():
         "bathrooms",
         "listing_url",
     )
-    data_collection_.fetch_raw_collected_data(
-        manager=False, include_registered_csv_sources=True
+
+
+@pytest.mark.xfail(strict=True)
+def test_21():
+    data_collection_.deduplicate_property_records(
+        new_records=False, existing_records=[0.5]
     )
+
+
+@pytest.mark.xfail(strict=True)
+def test_22():
+    data_collection_.fetch_raw_collected_data(
+        csv_path=["CDb_3w2?FV^v\\rwD", True], manager=1468, min_reliability=987.44
+    )
+
+
+def test_23():
+    var_16 = data_collection_.extract_property_records(
+        raw_payload=("; expected one of: ", True)
+    )
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_37 = -1045
+    assert var_37 == -1045
+    var_38 = data_collection_.extract_collected_property_locations
+    var_39 = "g,(@cCl,2"
+    assert var_39 == "g,(@cCl,2"
+    var_40 = data_collection_.CollectionResult(
+        sources_evaluated=var_37,
+        sources_processed=complex(2364.7502, 538.0),
+        sources_succeeded=var_37,
+        sources_failed=var_37,
+        total_extracted=var_38,
+        duplicates_skipped=b"\xbcU\x8e",
+        new_records_collected=var_16,
+        records_persisted=var_37,
+        target_csv_path="?rsVn,",
+        collected_at=var_39,
+    )
+    assert isinstance(var_40, data_collection_.CollectionResult)
+    assert var_40.sources_evaluated == -1045
+    assert var_40.sources_processed == (2364.7502 + 538j)
+    assert var_40.sources_succeeded == -1045
+    assert var_40.sources_failed == -1045
+    assert var_40.duplicates_skipped == b"\xbcU\x8e"
+    assert var_40.new_records_collected == []
+    assert var_40.records_persisted == -1045
+    assert var_40.target_csv_path == "?rsVn,"
+    assert var_40.collected_at == "g,(@cCl,2"
+    assert var_40.source_statuses == []
+    assert var_40.collected_records == []
+    data_collection_.format_collection_report(result=var_40)
+
+
+def test_24():
+    data_collection_.generate_mock_collected_properties(manager=None)
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    data_collection_.collect_from_registered_sources()
+
+
+@pytest.mark.xfail(strict=True)
+def test_25():
+    float
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    data_collection_.generate_mock_collected_properties()
     var_5 = data_collection_._PropertyHtmlParser()
     assert isinstance(var_5, data_collection_._PropertyHtmlParser)
     assert var_5.convert_charrefs is True
@@ -722,17 +469,133 @@ def test_27():
     assert var_5.offset == 0
     assert var_5.json_ld_blocks == []
     assert var_5.html_records == []
-    var_27 = "\t\x0c*\x0c+"
-    assert var_27 == "\t\x0c*\x0c+"
-    data_collection_.get_reliable_sources(manager=False)
-    var_32 = lambda *args, **kwargs: "*6H5?vG"
-    var_5.handle_endtag(tag=var_32)
+    var_6 = "duplex,)2j8la9~x>ldy,SW,Status:      "
+    assert var_6 == "duplex,)2j8la9~x>ldy,SW,Status:      "
+    data_collection_.deduplicate_property_records(
+        new_records=b"\xaa\xe4qgZ\xcd\xb0KW\xb2\xe6\x15\xaa\x8ez\x9e9\x1c4"
+    )
+
+
+def test_26():
+    var_0 = 2
+    assert var_0 == 2
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_1 = 3
+    assert var_1 == 3
+    var_2 = data_collection_.import_csv_properties
+    var_3 = -2190
+    assert var_3 == -2190
+    var_4 = -1672
+    assert var_4 == -1672
+    var_5 = -1780
+    assert var_5 == -1780
+    var_6 = "$k>"
+    assert var_6 == "$k>"
+    var_7 = data_collection_.CollectionResult(
+        sources_evaluated=var_0,
+        sources_processed=var_1,
+        sources_succeeded=2487.8,
+        sources_failed=var_2,
+        total_extracted=var_3,
+        duplicates_skipped=var_4,
+        new_records_collected=var_3,
+        records_persisted=var_5,
+        target_csv_path=var_6,
+        collected_at=var_2,
+    )
+    assert isinstance(var_7, data_collection_.CollectionResult)
+    assert var_7.sources_evaluated == 2
+    assert var_7.sources_processed == 3
+    assert var_7.sources_succeeded == pytest.approx(2487.8, abs=0.01, rel=0.01)
+    assert var_7.total_extracted == -2190
+    assert var_7.duplicates_skipped == -1672
+    assert var_7.new_records_collected == -2190
+    assert var_7.records_persisted == -1780
+    assert var_7.target_csv_path == "$k>"
+    assert var_7.source_statuses == []
+    assert var_7.collected_records == []
+    var_8 = 0
+    assert var_8 == 0
+    var_9 = data_collection_.SourceCollectionStatus(
+        source_id="_9)\n}[':o9",
+        source_name="ycg#.|a%]S`p:\x0cC(",
+        source_type=var_6,
+        status=var_3,
+        extracted_count=var_8,
+        error_message=241.94,
+    )
+    assert var_9 == SourceCollectionStatus(
+        source_id="_9)\n}[':o9",
+        source_name="ycg#.|a%]S`p:\x0cC(",
+        source_type="$k>",
+        status=-2190,
+        extracted_count=0,
+        new_count=0,
+        duplicates_skipped=0,
+        error_message=241.94,
+    )
+    assert data_collection_.SourceCollectionStatus.extracted_count == 0
+    assert data_collection_.SourceCollectionStatus.new_count == 0
+    assert data_collection_.SourceCollectionStatus.duplicates_skipped == 0
+    assert data_collection_.SourceCollectionStatus.error_message == ""
+    data_collection_.collect_from_registered_sources()
+    var_11 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_11, data_collection_._PropertyHtmlParser)
+    assert var_11.convert_charrefs is True
+    assert var_11.scripting is False
+    assert var_11.rawdata == ""
+    assert var_11.lasttag == "???"
+    assert var_11.interesting == re.compile("[&<]")
+    assert var_11.cdata_elem is None
+    assert var_11.lineno == 1
+    assert var_11.offset == 0
+    assert var_11.json_ld_blocks == []
+    assert var_11.html_records == []
+    var_11.handle_endtag(tag=var_6)
+
+
+def test_27():
+    data_collection_.extract_property_records(raw_payload="")
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_16 = data_collection_.extract_property_records(
+        raw_payload=("; expected one of: ", True)
+    )
+    var_21 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_21, data_collection_._PropertyHtmlParser)
+    assert var_21.convert_charrefs is True
+    assert var_21.scripting is False
+    assert var_21.rawdata == ""
+    assert var_21.lasttag == "???"
+    assert var_21.interesting == re.compile("[&<]")
+    assert var_21.cdata_elem is None
+    assert var_21.lineno == 1
+    assert var_21.offset == 0
+    assert var_21.json_ld_blocks == []
+    assert var_21.html_records == []
+    var_28 = 'EDUhfSi."9{'
+    assert var_28 == 'EDUhfSi."9{'
+    var_21.handle_starttag(tag="a',rdp\rz@378-", attrs=var_16)
 
 
 def test_28():
-    data_collection_.collect_from_registered_sources(
-        manager=0, min_reliability=0.0, persist_to_properties_csv=True
-    )
+    var_1 = 3
+    assert var_1 == 3
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -742,26 +605,31 @@ def test_28():
         "bathrooms",
         "listing_url",
     )
-    var_3 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_3, data_collection_._PropertyHtmlParser)
-    assert var_3.convert_charrefs is True
-    assert var_3.scripting is False
-    assert var_3.rawdata == ""
-    assert var_3.lasttag == "???"
-    assert var_3.interesting == re.compile("[&<]")
-    assert var_3.cdata_elem is None
-    assert var_3.lineno == 1
-    assert var_3.offset == 0
-    assert var_3.json_ld_blocks == []
-    assert var_3.html_records == []
-    var_38 = "\t\x0c*\x0c+"
-    assert var_38 == "\t\x0c*\x0c+"
-    data_collection_.get_reliable_sources(manager=False)
+    var_6 = "ScrIpt"
+    assert var_6 == "ScrIpt"
+    var_11 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_11, data_collection_._PropertyHtmlParser)
+    assert var_11.convert_charrefs is True
+    assert var_11.scripting is False
+    assert var_11.rawdata == ""
+    assert var_11.lasttag == "???"
+    assert var_11.interesting == re.compile("[&<]")
+    assert var_11.cdata_elem is None
+    assert var_11.lineno == 1
+    assert var_11.offset == 0
+    assert var_11.json_ld_blocks == []
+    assert var_11.html_records == []
+    var_11.handle_endtag(tag=var_6)
+    var_11.handle_starttag(tag="aQ5H'(Z.I2|FZ", attrs=[])
+    var_31 = -1002.51
+    assert var_31 == pytest.approx(-1002.51, abs=0.01, rel=0.01)
+    data_collection_.extract_property_records(raw_payload=True)
 
 
-@pytest.mark.xfail(strict=True)
 def test_29():
-    var_0 = data_collection_.generate_mock_collected_properties(count=581)
+    data_collection_.extract_property_records(
+        raw_payload=complex(-2741.8386, 2521.1474649)
+    )
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -771,38 +639,31 @@ def test_29():
         "bathrooms",
         "listing_url",
     )
-    var_1 = data_collection_.deduplicate_property_records(new_records=var_0)
-    var_3 = var_1[1]
-    assert var_3 == 574
-    var_4 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_4, data_collection_._PropertyHtmlParser)
-    assert var_4.convert_charrefs is True
-    assert var_4.scripting is False
-    assert var_4.rawdata == ""
-    assert var_4.lasttag == "???"
-    assert var_4.interesting == re.compile("[&<]")
-    assert var_4.cdata_elem is None
-    assert var_4.lineno == 1
-    assert var_4.offset == 0
-    assert var_4.json_ld_blocks == []
-    assert var_4.html_records == []
-    var_4.handle_starttag(tag=set(), attrs=var_3)
+    data_collection_.run_automated_collection(persist_to_properties_csv=())
+    var_33 = data_collection_._PropertyHtmlParser()
+    assert isinstance(var_33, data_collection_._PropertyHtmlParser)
+    assert var_33.convert_charrefs is True
+    assert var_33.scripting is False
+    assert var_33.rawdata == ""
+    assert var_33.lasttag == "???"
+    assert var_33.interesting == re.compile("[&<]")
+    assert var_33.cdata_elem is None
+    assert var_33.lineno == 1
+    assert var_33.offset == 0
+    assert var_33.json_ld_blocks == []
+    assert var_33.html_records == []
 
 
 @pytest.mark.xfail(strict=True)
 def test_30():
-    var_0 = data_collection_._PropertyHtmlParser()
-    assert isinstance(var_0, data_collection_._PropertyHtmlParser)
-    assert var_0.convert_charrefs is True
-    assert var_0.scripting is False
-    assert var_0.rawdata == ""
-    assert var_0.lasttag == "???"
-    assert var_0.interesting == re.compile("[&<]")
-    assert var_0.cdata_elem is None
-    assert var_0.lineno == 1
-    assert var_0.offset == 0
-    assert var_0.json_ld_blocks == []
-    assert var_0.html_records == []
+    data_collection_.extract_property_records(
+        raw_payload="{ )\x0bC:\nDnzP(h,EDCl?", source=None
+    )
+
+
+@pytest.mark.xfail(strict=True)
+def test_31():
+    var_3 = data_collection_.generate_mock_collected_properties(count=1064)
     assert data_collection_.PROPERTY_CSV_FIELDS == (
         "property_id",
         "property_type",
@@ -812,4 +673,21 @@ def test_30():
         "bathrooms",
         "listing_url",
     )
-    data_collection_.extract_property_records(raw_payload='|opo"^yl^@wq@e >house')
+    data_collection_.import_csv_properties(file_path=var_3)
+
+
+def test_32():
+    var_56 = -1139.3593655259926
+    assert var_56 == pytest.approx(-1139.3593655259926, abs=0.01, rel=0.01)
+    assert data_collection_.PROPERTY_CSV_FIELDS == (
+        "property_id",
+        "property_type",
+        "location",
+        "price",
+        "bedrooms",
+        "bathrooms",
+        "listing_url",
+    )
+    var_57 = False
+    assert var_57 is False
+    data_collection_.run_automated_collection(deduplicate=var_57, timeout=var_56)

@@ -413,6 +413,34 @@ class TestDataCollectionIntegration(unittest.TestCase):
         self.assertIn("Leeds", extracted[1]["location"])
         self.assertIn("LS6 3AA", extracted[1]["location"])
 
+    # Verify automated extraction resolves bedrooms, bathrooms, and canonical property_type.
+    def test_extract_property_records_normalizes_specifications(self) -> None:
+        payload = [
+            {
+                "id": "API_S1",
+                "type": "Semi Detached",
+                "location": "Oxford OX1",
+                "price": "410000",
+                "beds": "3 beds",
+                "baths": "1.5 baths",
+                "url": "https://example.com/api_s1",
+            },
+            {
+                "id": "API_S2",
+                "location": "London NW1",
+                "description": "Bright two bedroom studio flat with 1 bathroom",
+                "price": "260000",
+                "url": "https://example.com/api_s2",
+            },
+        ]
+        extracted = extract_property_records(payload)
+        self.assertEqual(extracted[0]["property_type"], "semi-detached")
+        self.assertEqual(extracted[0]["bedrooms"], "3")
+        self.assertEqual(extracted[0]["bathrooms"], "1.5")
+        self.assertEqual(extracted[1]["property_type"], "studio")
+        self.assertEqual(extracted[1]["bedrooms"], "2")
+        self.assertEqual(extracted[1]["bathrooms"], "1")
+
 
 if __name__ == "__main__":
     unittest.main()
