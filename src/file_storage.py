@@ -26,6 +26,7 @@ DATA_DIR = PROJECT_ROOT / "Data"
 DEFAULT_STORAGE_PATH = DATA_DIR / "data_sources.json"
 DEFAULT_PROPERTIES_CSV_PATH = DATA_DIR / "properties.csv"
 DEFAULT_SCHEDULES_PATH = DATA_DIR / "collection_schedules.json"
+DEFAULT_COLLECTION_ERRORS_PATH = DATA_DIR / "collection_errors.json"
 
 # Canonical 7-column property schema shared across Member 1, Member 2, and Member 4.
 PROPERTY_CSV_FIELDS = (

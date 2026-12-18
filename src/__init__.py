@@ -1,12 +1,28 @@
 # ==============================================================================
 # File: src/__init__.py
 # Purpose: Marks src as a Python package and exports Sprint 01 (US1-US3),
-#          Sprint 02 (US1-US3), and Sprint 03 (US1: Collection Scheduling) APIs.
+#          Sprint 02 (US1-US3), and Sprint 03 (US1: Scheduling, US2: Error Handling) APIs.
 # ==============================================================================
 
 """Real Estate Data Collection and Analysis Tool - Source Package."""
 
 # --- Public API Imports ---
+from src.collection_error_handler import (
+    DEFAULT_MAX_RETRIES,
+    VALID_FAILURE_STATUSES,
+    BatchRetryResult,
+    CollectionErrorManager,
+    CollectionFailureRecord,
+    JsonCollectionErrorRepository,
+    ManagedCollectionResult,
+    RetryOutcome,
+    classify_collection_error,
+    format_clear_error_message,
+    format_collection_errors_report,
+    format_managed_collection_report,
+    format_retry_report,
+    run_collection_with_error_handling,
+)
 from src.collection_scheduler import (
     CollectionSchedule,
     CollectionScheduler,
@@ -37,6 +53,7 @@ from src.data_collection import (
     SourceCollectionStatus,
     collect_from_csv_source,
     collect_from_registered_sources,
+    collect_records_from_source,
     deduplicate_property_records,
     extract_collected_property_locations,
     extract_collected_property_prices,
@@ -52,6 +69,7 @@ from src.data_collection import (
 from src.data_sources import DataSource, DataSourceManager, SourceRepository, SourceType
 from src.exceptions import (
     CollectionError,
+    CollectionRetryError,
     DataSourceError,
     DuplicateSourceError,
     InvalidCsvFileError,
@@ -119,11 +137,16 @@ __all__ = [
     "ALLOWED_PROPERTY_TYPES",
     "BATHROOM_FIELD_ALIASES",
     "BEDROOM_FIELD_ALIASES",
+    "BatchRetryResult",
     "CollectionError",
+    "CollectionErrorManager",
+    "CollectionFailureRecord",
     "CollectionResult",
+    "CollectionRetryError",
     "CollectionSchedule",
     "CollectionScheduler",
     "CsvImportResult",
+    "DEFAULT_MAX_RETRIES",
     "DataSource",
     "DataSourceError",
     "DataSourceManager",
@@ -132,6 +155,7 @@ __all__ = [
     "ExtractedSpecifications",
     "InvalidCsvFileError",
     "InvalidSourceDataError",
+    "JsonCollectionErrorRepository",
     "JsonScheduleRepository",
     "JsonSourceRepository",
     "LOCATION_FIELD_ALIASES",
@@ -141,6 +165,7 @@ __all__ = [
     "MISSING_LOCATION_TOKENS",
     "MISSING_PRICE_TOKENS",
     "MISSING_SPEC_TOKENS",
+    "ManagedCollectionResult",
     "PRICE_FIELD_ALIASES",
     "PROPERTY_TYPE_FIELD_ALIASES",
     "PROPERTY_TYPE_SYNONYMS",
@@ -148,6 +173,7 @@ __all__ = [
     "PriceExtractionResult",
     "PriceIssue",
     "REQUIRED_CSV_COLUMNS",
+    "RetryOutcome",
     "ScheduleError",
     "ScheduleFrequency",
     "ScheduledRunRecord",
@@ -159,10 +185,13 @@ __all__ = [
     "SpecificationExtractionError",
     "SpecificationExtractionResult",
     "SpecificationIssue",
+    "VALID_FAILURE_STATUSES",
     "append_properties_csv",
     "check_required_columns",
+    "classify_collection_error",
     "collect_from_csv_source",
     "collect_from_registered_sources",
+    "collect_records_from_source",
     "compute_next_run_at",
     "deduplicate_property_records",
     "extract_and_store_locations",
@@ -182,12 +211,16 @@ __all__ = [
     "extract_specification_details",
     "extract_specifications_from_records",
     "fetch_raw_collected_data",
+    "format_clear_error_message",
+    "format_collection_errors_report",
     "format_collection_report",
     "format_extracted_price",
     "format_imported_records_table",
     "format_location_extraction_report",
+    "format_managed_collection_report",
     "format_next_schedule_summary",
     "format_price_extraction_report",
+    "format_retry_report",
     "format_room_count",
     "format_scheduler_cycle_report",
     "format_schedules_table",
@@ -206,6 +239,7 @@ __all__ = [
     "parse_weekdays",
     "read_properties_from_csv",
     "run_automated_collection",
+    "run_collection_with_error_handling",
     "validate_csv_upload",
     "write_properties_csv",
 ]

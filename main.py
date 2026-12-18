@@ -7,6 +7,7 @@ import csv
 import os
 import sys
 from src.cli import (
+    handle_manage_collection_errors,
     handle_manage_collection_schedule,
     handle_extract_property_prices,
     handle_extract_property_locations,
@@ -784,7 +785,7 @@ MAIN_MENU = """
   16. View Overall Summary & Reports     (dashboard & pipeline)
 """ + PROPERTY_MENU + """
   ----------------------------------------------------------  
-  [5] DATA COLLECTION MODULE (SPRINT 01 US1-3, SPRINT 02 US1-3 & SPRINT 03 US1)
+  [5] DATA COLLECTION MODULE (SPRINT 01 US1-3, SPRINT 02 US1-3 & SPRINT 03 US1-2)
   ----------------------------------------------------------
    26. Manage Property Data Sources      (US1: add/list/update/remove)
    27. Import Property Data from CSV     (US2: upload & validate CSV)
@@ -793,8 +794,9 @@ MAIN_MENU = """
    30. Extract Property Locations        (S2-US2: city, area & postcode)
    31. Extract Property Specs            (S2-US3: beds, baths & type)
    32. Manage Collection Schedule        (S3-US1: dates, times & auto-run)
+   33. Manage Collection Errors          (S3-US2: log, inspect & retry)
   ----------------------------------------------------------
-   33. Exit
+   34. Exit
 ============================================================
 """
 
@@ -823,21 +825,22 @@ MENU_HANDLERS = {
     "30": handle_extract_property_locations,
     "31": handle_extract_property_specifications,
     "32": handle_manage_collection_schedule,
+    "33": handle_manage_collection_errors,
 }
 
 
 def main() -> None:
     while True:
         print(MAIN_MENU, flush=True)
-        choice = input("  Enter your choice (1-33): ").strip()
-        if choice in ("33", "0"):
+        choice = input("  Enter your choice (1-34): ").strip()
+        if choice in ("34", "0"):
             print("\nExiting Data Processing Module. Goodbye!")
             break
         handler = MENU_HANDLERS.get(choice)
         if handler:
             handler()
         else:
-            print("[!] Invalid option. Please select a number between 1 and 33.")
+            print("[!] Invalid option. Please select a number between 1 and 34.")
 
 
 if __name__ == "__main__":

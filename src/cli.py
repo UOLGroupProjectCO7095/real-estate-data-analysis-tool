@@ -2,7 +2,7 @@
 # File: src/cli.py
 # Purpose: Provides CLI subcommands and interactive console handlers for Sprint 01 (US1-US3),
 #          Sprint 02 (US1: Price, US2: Location, US3: Spec Extraction), and Sprint 03
-#          (US1: Collection Scheduling).
+#          (US1: Collection Scheduling, US2: Collection Error Handling).
 # ==============================================================================
 
 """Command-line and interactive interface for Property Data Source Management."""
@@ -15,6 +15,14 @@ from pathlib import Path
 import sys
 from typing import Callable, Sequence
 
+from src.collection_error_handler import (
+    CollectionErrorManager,
+    JsonCollectionErrorRepository,
+    format_collection_errors_report,
+    format_managed_collection_report,
+    format_retry_report,
+    run_collection_with_error_handling,
+)
 from src.collection_scheduler import (
     CollectionScheduler,
     JsonScheduleRepository,
@@ -28,6 +36,7 @@ from src.data_collection import format_collection_report, run_automated_collecti
 from src.data_sources import DataSourceManager, SourceType
 from src.exceptions import DataSourceError
 from src.file_storage import (
+    DEFAULT_COLLECTION_ERRORS_PATH,
     DEFAULT_PROPERTIES_CSV_PATH,
     DEFAULT_SCHEDULES_PATH,
     DEFAULT_STORAGE_PATH,
@@ -63,6 +72,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         help=f"Path to JSON collection schedules file (default: {DEFAULT_SCHEDULES_PATH})",
+    )
+    parser.add_argument(
+        "--error-storage",
+        type=Path,
+        default=None,
+        help=f"Path to JSON collection error log file (default: {DEFAULT_COLLECTION_ERRORS_PATH})",
     )
 
     subparsers = parser.add_subparsers(dest="command")
@@ -389,6 +404,63 @@ def build_parser() -> argparse.ArgumentParser:
         help="Remove a configured collection schedule by ID or name.",
     )
     sched_remove.add_argument("identifier", help="Schedule ID or name to remove.")
+
+    # errors-list (Sprint 03 - User Story 2: Collection Error Handling)
+    err_list = subparsers.add_parser(
+        "errors-list",
+        help="Display recorded collection failures and clear error messages.",
+    )
+    err_list.add_argument(
+        "--status",
+        default="all",
+        choices=["all", "pending_retry", "resolved", "permanently_failed"],
+        help="Filter failures by lifecycle status (default: all).",
+    )
+
+    # errors-retry
+    err_retry = subparsers.add_parser(
+        "errors-retry",
+        help="Retry a specific failed collection task or all pending failed tasks.",
+    )
+    err_retry.add_argument(
+        "identifier",
+        nargs="?",
+        default=None,
+        help="Failure ID, source ID, or source name to retry (omit when using --all).",
+    )
+    err_retry.add_argument(
+        "--all",
+        action="store_true",
+        help="Retry all tasks marked pending_retry.",
+    )
+    err_retry.add_argument(
+        "--output-csv",
+        type=Path,
+        default=None,
+        help=f"Destination CSV path (default: {DEFAULT_PROPERTIES_CSV_PATH})",
+    )
+    err_retry.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Retry without persisting recovered records to CSV.",
+    )
+    err_retry.add_argument(
+        "--max-retries",
+        type=int,
+        default=None,
+        help="Optional retry attempt cap override.",
+    )
+
+    # errors-clear
+    err_clear = subparsers.add_parser(
+        "errors-clear",
+        help="Remove resolved error records or dismiss a specific failure record.",
+    )
+    err_clear.add_argument(
+        "--identifier",
+        default=None,
+        help="Optional specific failure ID/source name to dismiss (otherwise clears resolved entries).",
+    )
 
     # interactive
     subparsers.add_parser("interactive", help="Launch interactive source management menu.")
@@ -733,6 +805,88 @@ def handle_manage_collection_schedule(
             output_fn("Invalid choice. Please enter a number from 1 to 6.")
 
 
+# --- Interactive Collection Error Handling Handler (Sprint 03 - User Story 2) ---
+# Standalone interactive handler for Sprint 03 US2, also callable from a shared main.py menu.
+def handle_manage_collection_errors(
+    manager: DataSourceManager | None = None,
+    error_manager: CollectionErrorManager | None = None,
+    target_csv_path: str | Path | None = None,
+    input_fn: Callable[[str], str] = input,
+    output_fn: Callable[[str], None] = print,
+) -> int:
+    """Interactive menu for viewing recorded collection errors, clear messages, and retrying failed tasks."""
+    mgr = manager or DataSourceManager()
+    err_mgr = error_manager if error_manager is not None else CollectionErrorManager()
+    sub_menu = (
+        "\n" + "=" * 70 + "\n"
+        "              COLLECTION ERROR HANDLING & RETRY (SPRINT 03)           \n"
+        + "=" * 70 + "\n"
+        "  1. View all recorded collection errors & clear messages\n"
+        "  2. View pending retry failures only\n"
+        "  3. Retry a specific failed collection task\n"
+        "  4. Retry all pending failed collection tasks\n"
+        "  5. Clear resolved error records\n"
+        "  6. Return to main menu\n"
+        + "=" * 70
+    )
+
+    while True:
+        output_fn(sub_menu)
+        try:
+            sub_choice = input_fn("Select an error-handling option (1-6): ").strip()
+        except EOFError:
+            return 0
+
+        if sub_choice == "1":
+            try:
+                failures = err_mgr.list_failures()
+                output_fn("\n" + format_collection_errors_report(failures))
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "2":
+            try:
+                pending = err_mgr.list_failures(status="pending_retry")
+                output_fn("\n" + format_collection_errors_report(pending))
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "3":
+            try:
+                identifier = input_fn("Enter failure ID, source ID, or source name to retry: ")
+                outcome = err_mgr.retry_failed_task(
+                    identifier,
+                    manager=mgr,
+                    target_csv_path=target_csv_path,
+                )
+                output_fn(f"\n{outcome.message} (status={outcome.status})")
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "4":
+            try:
+                batch = err_mgr.retry_all_pending(
+                    manager=mgr,
+                    target_csv_path=target_csv_path,
+                )
+                output_fn("\n" + format_retry_report(batch))
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "5":
+            try:
+                removed = err_mgr.clear_resolved()
+                output_fn(f"\nCleared {removed} resolved failure record(s).")
+            except DataSourceError as exc:
+                output_fn(f"\nError: {exc}")
+
+        elif sub_choice == "6":
+            return 0
+
+        else:
+            output_fn("Invalid choice. Please enter a number from 1 to 6.")
+
+
 # --- Interactive Console Menu ---
 # Menu handler matching Member 2's main.py style for easy fusion into a shared main menu.
 def handle_manage_property_data_sources(
@@ -741,10 +895,12 @@ def handle_manage_property_data_sources(
     output_fn: Callable[[str], None] = print,
     target_csv_path: str | Path | None = None,
     scheduler: CollectionScheduler | None = None,
+    error_manager: CollectionErrorManager | None = None,
 ) -> int:
-    """Run an interactive menu loop for managing sources, CSV imports, collection, Sprint 02 extractors, and scheduling."""
+    """Run an interactive menu loop for managing sources, CSV imports, collection, Sprint 02 extractors, scheduling, and errors."""
     mgr = manager or DataSourceManager()
     sched_mgr = scheduler or CollectionScheduler()
+    err_mgr = error_manager if error_manager is not None else CollectionErrorManager()
     resolved_csv_path = Path(target_csv_path) if target_csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH
     menu = (
         "\n" + "=" * 70 + "\n"
@@ -761,14 +917,15 @@ def handle_manage_property_data_sources(
         "  9. Extract property locations from collected data\n"
         " 10. Extract property specifications from collected data\n"
         " 11. Manage automated collection schedule\n"
-        " 12. Exit\n"
+        " 12. View & retry collection errors\n"
+        " 13. Exit\n"
         + "=" * 70
     )
 
     while True:
         output_fn(menu)
         try:
-            choice = input_fn("Select an option (1-12): ").strip()
+            choice = input_fn("Select an option (1-13): ").strip()
         except EOFError:
             output_fn("Exiting.")
             return 0
@@ -916,11 +1073,20 @@ def handle_manage_property_data_sources(
             )
 
         elif choice == "12":
+            handle_manage_collection_errors(
+                manager=mgr,
+                error_manager=err_mgr,
+                target_csv_path=resolved_csv_path,
+                input_fn=input_fn,
+                output_fn=output_fn,
+            )
+
+        elif choice == "13":
             output_fn("Goodbye.")
             return 0
 
         else:
-            output_fn("Invalid choice. Please enter a number from 1 to 12.")
+            output_fn("Invalid choice. Please enter a number from 1 to 13.")
 
 
 # --- CLI Entry Point ---
@@ -938,6 +1104,7 @@ def main(
     err_out = error_fn or (lambda msg: print(msg, file=sys.stderr))
     manager = DataSourceManager(JsonSourceRepository(args.storage))
     scheduler = CollectionScheduler(JsonScheduleRepository(args.schedule_storage))
+    error_manager = CollectionErrorManager(JsonCollectionErrorRepository(args.error_storage))
 
     if args.command in (None, "interactive"):
         return handle_manage_property_data_sources(
@@ -945,6 +1112,7 @@ def main(
             input_fn=input_fn,
             output_fn=output_fn,
             scheduler=scheduler,
+            error_manager=error_manager,
         )
 
     try:
@@ -993,15 +1161,16 @@ def main(
             return 0
 
         if args.command == "collect":
-            result = run_automated_collection(
+            managed = run_collection_with_error_handling(
                 manager=manager,
+                error_manager=error_manager,
                 min_reliability=args.min_reliability,
                 source_type=args.source_type,
                 persist_to_properties_csv=not args.no_save,
                 target_csv_path=args.output_csv,
                 deduplicate=not args.allow_duplicates,
             )
-            output_fn(format_collection_report(result))
+            output_fn(format_managed_collection_report(managed))
             return 0
 
         if args.command == "import-csv":
@@ -1109,6 +1278,45 @@ def main(
             output_fn(
                 f"Removed schedule '{removed.name}' (ID: {removed.schedule_id})."
             )
+            return 0
+
+        if args.command == "errors-list":
+            failures = error_manager.list_failures(status=args.status)
+            output_fn(format_collection_errors_report(failures))
+            return 0
+
+        if args.command == "errors-retry":
+            if args.all:
+                batch = error_manager.retry_all_pending(
+                    manager=manager,
+                    target_csv_path=args.output_csv,
+                    persist_to_properties_csv=not args.no_save,
+                    max_retries_override=args.max_retries,
+                )
+                output_fn(format_retry_report(batch))
+                return 0 if batch.failed_count == 0 else 1
+            if not args.identifier:
+                err_out("Error: Provide a failure/source identifier or pass --all.")
+                return 1
+            outcome = error_manager.retry_failed_task(
+                args.identifier,
+                manager=manager,
+                target_csv_path=args.output_csv,
+                persist_to_properties_csv=not args.no_save,
+                max_retries_override=args.max_retries,
+            )
+            output_fn(f"{outcome.message} (status={outcome.status})")
+            return 0 if outcome.succeeded else 1
+
+        if args.command == "errors-clear":
+            if args.identifier:
+                removed = error_manager.dismiss_failure(args.identifier)
+                output_fn(
+                    f"Dismissed failure '{removed.failure_id}' for '{removed.source_name}'."
+                )
+            else:
+                cleared = error_manager.clear_resolved()
+                output_fn(f"Cleared {cleared} resolved failure record(s).")
             return 0
     except DataSourceError as exc:
         err_out(f"Error: {exc}")

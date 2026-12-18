@@ -14,6 +14,7 @@ from src.cli import (
     handle_extract_property_locations,
     handle_extract_property_prices,
     handle_extract_property_specifications,
+    handle_manage_collection_errors,
     handle_manage_collection_schedule,
     handle_manage_property_data_sources,
     handle_run_automated_collection,
@@ -271,7 +272,7 @@ class TestCli(unittest.TestCase):
                 "4",  # Remove
                 "County CSV",
                 "y",
-                "12",  # Exit
+                "13",  # Exit
             ]
         )
         outputs: list[str] = []
@@ -307,7 +308,7 @@ class TestCli(unittest.TestCase):
                 str(bad_csv),
                 "6",
                 str(valid_csv),
-                "12",
+                "13",
             ]
         )
         outputs: list[str] = []
@@ -342,7 +343,7 @@ class TestCli(unittest.TestCase):
             reliability_score=0.9,
         )
 
-        answers = iter(["7", "", "12"])
+        answers = iter(["7", "", "13"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -377,7 +378,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["8", "", "12"])
+        answers = iter(["8", "", "13"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -412,7 +413,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["9", "", "12"])
+        answers = iter(["9", "", "13"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -449,7 +450,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["10", "", "12"])
+        answers = iter(["10", "", "13"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -560,7 +561,7 @@ class TestCli(unittest.TestCase):
                 "",    # default reliability
                 "1",   # View schedules & next run
                 "6",   # Back to main menu
-                "12",  # Exit
+                "13",  # Exit
             ]
         )
         outputs: list[str] = []
@@ -576,6 +577,107 @@ class TestCli(unittest.TestCase):
         self.assertIn("Saved schedule 'Menu Daily'", joined)
         self.assertIn("2099-05-01T10:15:00", joined)
         self.assertTrue(callable(handle_manage_collection_schedule))
+
+    # Verify CLI error-handling subcommands (errors-list, errors-retry, errors-clear) & option 12.
+    def test_cli_and_interactive_collection_error_handling(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        err_path = tmp_dir / "errors.json"
+        feed_csv = tmp_dir / "retry_feed.csv"
+        out_csv = tmp_dir / "recovered.csv"
+
+        # Register a CSV feed pointing to a initially-missing path, then collect -> records error!
+        self._run(
+            "add",
+            "--name",
+            "Recoverable CSV",
+            "--type",
+            "csv_feed",
+            "--location",
+            str(feed_csv),
+            "--reliability",
+            "0.95",
+        )
+        code, out, _ = self._run(
+            "--error-storage",
+            str(err_path),
+            "collect",
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("COLLECTION ERROR & FAILURE LOG", out[0])
+        self.assertIn("Recoverable CSV", out[0])
+
+        # List recorded failures
+        code, out, _ = self._run(
+            "--error-storage",
+            str(err_path),
+            "errors-list",
+            "--status",
+            "pending_retry",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("PENDING_RETRY", out[0])
+
+        # Fix underlying CSV file, then retry via CLI errors-retry --all
+        feed_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9801,house,York YO1,330000,3,2,https://example.com/9801\n",
+            encoding="utf-8",
+        )
+        code, out, _ = self._run(
+            "--error-storage",
+            str(err_path),
+            "errors-retry",
+            "--all",
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Resolved           : 1", out[0])
+        self.assertIn("PROP9801", out_csv.read_text(encoding="utf-8"))
+
+        # Clear resolved errors via CLI errors-clear
+        code, out, _ = self._run("--error-storage", str(err_path), "errors-clear")
+        self.assertEqual(code, 0)
+        self.assertIn("Cleared 1 resolved failure record(s).", out[0])
+
+        # Interactive error handling handler & menu option 12
+        from src.collection_error_handler import CollectionErrorManager, JsonCollectionErrorRepository
+
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        err_mgr = CollectionErrorManager(JsonCollectionErrorRepository(err_path))
+        err_mgr.record_failure(
+            source_id="SRC_MENU",
+            source_name="Recoverable CSV",
+            source_type="csv_feed",
+            source_location=str(feed_csv),
+            error="Temporary failure",
+        )
+        answers = iter(
+            [
+                "12",  # Open error handling submenu
+                "2",   # View pending failures
+                "4",   # Retry all pending
+                "5",   # Clear resolved
+                "6",   # Back to main menu
+                "13",  # Exit
+            ]
+        )
+        outputs: list[str] = []
+        menu_code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=out_csv,
+            error_manager=err_mgr,
+        )
+        self.assertEqual(menu_code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("COLLECTION ERROR & FAILURE LOG", joined)
+        self.assertIn("COLLECTION RETRY EXECUTION REPORT", joined)
+        self.assertIn("Cleared 1 resolved failure record(s).", joined)
+        self.assertTrue(callable(handle_manage_collection_errors))
 
 
 if __name__ == "__main__":
