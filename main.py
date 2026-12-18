@@ -7,6 +7,9 @@ import csv
 import os
 import sys
 from src.cli import (
+    handle_view_collection_history,
+    handle_manage_collection_errors,
+    handle_manage_collection_schedule,
     handle_extract_property_prices,
     handle_extract_property_locations,
     handle_extract_property_specifications,
@@ -783,7 +786,7 @@ MAIN_MENU = """
   16. View Overall Summary & Reports     (dashboard & pipeline)
 """ + PROPERTY_MENU + """
   ----------------------------------------------------------  
-  [5] DATA COLLECTION MODULE (SPRINT 01 US1-3 & SPRINT 02 US1-3)
+  [5] DATA COLLECTION MODULE (SPRINT 01 US1-3, SPRINT 02 US1-3 & SPRINT 03 US1-3)
   ----------------------------------------------------------
    26. Manage Property Data Sources      (US1: add/list/update/remove)
    27. Import Property Data from CSV     (US2: upload & validate CSV)
@@ -791,8 +794,11 @@ MAIN_MENU = """
    29. Extract Property Prices           (S2-US1: extract & store prices)
    30. Extract Property Locations        (S2-US2: city, area & postcode)
    31. Extract Property Specs            (S2-US3: beds, baths & type)
+   32. Manage Collection Schedule        (S3-US1: dates, times & auto-run)
+   33. Manage Collection Errors          (S3-US2: log, inspect & retry)
+   34. View Collection History           (S3-US3: records & totals)
   ----------------------------------------------------------
-   32. Exit
+   35. Exit
 ============================================================
 """
 
@@ -820,21 +826,24 @@ MENU_HANDLERS = {
     "29": handle_extract_property_prices,
     "30": handle_extract_property_locations,
     "31": handle_extract_property_specifications,
+    "32": handle_manage_collection_schedule,
+    "33": handle_manage_collection_errors,
+    "34": handle_view_collection_history,
 }
 
 
 def main() -> None:
     while True:
         print(MAIN_MENU, flush=True)
-        choice = input("  Enter your choice (1-32): ").strip()
-        if choice in ("32", "0"):
+        choice = input("  Enter your choice (1-35): ").strip()
+        if choice in ("35", "0"):
             print("\nExiting Data Processing Module. Goodbye!")
             break
         handler = MENU_HANDLERS.get(choice)
         if handler:
             handler()
         else:
-            print("[!] Invalid option. Please select a number between 1 and 32.")
+            print("[!] Invalid option. Please select a number between 1 and 35.")
 
 
 if __name__ == "__main__":

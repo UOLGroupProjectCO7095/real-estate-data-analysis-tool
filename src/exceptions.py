@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: src/exceptions.py
-# Purpose: Defines domain exceptions for Sprint 01 (US1-US3) and Sprint 02
-#          (US1: Price Extraction, US2: Location Extraction, US3: Specification Extraction).
+# Purpose: Defines domain exceptions for Sprint 01 (US1-US3), Sprint 02 (US1-US3),
+#          and Sprint 03 (US1: Scheduling, US2: Error Handling, US3: History Tracking).
 # ==============================================================================
 
 """Domain exceptions for property data source management."""
@@ -57,3 +57,21 @@ class LocationExtractionError(DataSourceError):
 # Raised when a specification extraction source file or input dataset cannot be processed.
 class SpecificationExtractionError(DataSourceError):
     """Raised when property specification extraction encounters an invalid source or input."""
+
+
+# --- Collection Scheduling Exceptions (Sprint 03 - User Story 1) ---
+# Raised when collection schedule parameters, dates, times, or storage are invalid.
+class ScheduleError(DataSourceError):
+    """Raised when collection scheduling configuration or execution fails."""
+
+
+# --- Collection Error Handling Exceptions (Sprint 03 - User Story 2) ---
+# Raised when failure logs, retry configuration, or retrying failed tasks cannot proceed.
+class CollectionRetryError(DataSourceError):
+    """Raised when retrying or managing failed collection records fails."""
+
+
+# --- Collection History Exceptions (Sprint 03 - User Story 3) ---
+# Raised when collection history records, filters, or JSON storage fail validation.
+class CollectionHistoryError(DataSourceError):
+    """Raised when recording or querying property collection history fails."""

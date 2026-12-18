@@ -14,8 +14,11 @@ from src.cli import (
     handle_extract_property_locations,
     handle_extract_property_prices,
     handle_extract_property_specifications,
+    handle_manage_collection_errors,
+    handle_manage_collection_schedule,
     handle_manage_property_data_sources,
     handle_run_automated_collection,
+    handle_view_collection_history,
     main,
 )
 from src.data_sources import DataSourceManager
@@ -33,8 +36,21 @@ class TestCli(unittest.TestCase):
     def _run(self, *args: str) -> tuple[int, list[str], list[str]]:
         out: list[str] = []
         err: list[str] = []
+        prefix = ["--storage", self.storage_path]
+        if "--schedule-storage" not in args:
+            prefix.extend(
+                ["--schedule-storage", str(Path(self._tmpdir.name) / "default_schedules.json")]
+            )
+        if "--error-storage" not in args:
+            prefix.extend(
+                ["--error-storage", str(Path(self._tmpdir.name) / "default_errors.json")]
+            )
+        if "--history-storage" not in args:
+            prefix.extend(
+                ["--history-storage", str(Path(self._tmpdir.name) / "default_history.json")]
+            )
         code = main(
-            ["--storage", self.storage_path, *args],
+            [*prefix, *args],
             output_fn=out.append,
             error_fn=err.append,
         )
@@ -270,7 +286,7 @@ class TestCli(unittest.TestCase):
                 "4",  # Remove
                 "County CSV",
                 "y",
-                "11",  # Exit
+                "14",  # Exit
             ]
         )
         outputs: list[str] = []
@@ -306,7 +322,7 @@ class TestCli(unittest.TestCase):
                 str(bad_csv),
                 "6",
                 str(valid_csv),
-                "11",
+                "14",
             ]
         )
         outputs: list[str] = []
@@ -341,7 +357,7 @@ class TestCli(unittest.TestCase):
             reliability_score=0.9,
         )
 
-        answers = iter(["7", "", "11"])
+        answers = iter(["7", "", "14"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -376,7 +392,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["8", "", "11"])
+        answers = iter(["8", "", "14"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -411,7 +427,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["9", "", "11"])
+        answers = iter(["9", "", "14"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -448,7 +464,7 @@ class TestCli(unittest.TestCase):
             encoding="utf-8",
         )
         manager = DataSourceManager(JsonSourceRepository(self.storage_path))
-        answers = iter(["10", "", "11"])
+        answers = iter(["10", "", "14"])
         outputs: list[str] = []
         code = handle_manage_property_data_sources(
             manager=manager,
@@ -471,6 +487,297 @@ class TestCli(unittest.TestCase):
         )
         self.assertEqual(err_code, 1)
         self.assertIn("Error: Property data file not found", err_outputs[0])
+
+    # Verify CLI schedule subcommands (set, list, next, run, remove) and interactive option 11.
+    def test_cli_and_interactive_collection_scheduling(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        sched_path = tmp_dir / "schedules.json"
+        feed_csv = tmp_dir / "sched_feed.csv"
+        out_csv = tmp_dir / "sched_out.csv"
+        feed_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9501,studio,Leeds LS1,145,1,1,https://example.com/9501\n",
+            encoding="utf-8",
+        )
+        self._run(
+            "add",
+            "--name",
+            "Leeds Feed",
+            "--type",
+            "csv_feed",
+            "--location",
+            str(feed_csv),
+            "--reliability",
+            "0.95",
+        )
+
+        # CLI schedule-set
+        code, out, err = self._run(
+            "--schedule-storage",
+            str(sched_path),
+            "schedule-set",
+            "--name",
+            "Daily Sync",
+            "--frequency",
+            "daily",
+            "--time",
+            "09:00",
+            "--start-date",
+            "2099-01-01",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("Saved schedule 'Daily Sync'", out[0])
+        self.assertIn("2099-01-01T09:00:00", out[0])
+
+        # CLI schedule-next
+        code, out, _ = self._run("--schedule-storage", str(sched_path), "schedule-next")
+        self.assertEqual(code, 0)
+        self.assertIn("2099-01-01T09:00:00", out[0])
+
+        # CLI schedule-run using --now when due
+        code, out, _ = self._run(
+            "--schedule-storage",
+            str(sched_path),
+            "schedule-run",
+            "--now",
+            "2099-01-01T09:05:00",
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Executed Runs      : 1", out[0])
+        self.assertIn("PROP9501", out_csv.read_text(encoding="utf-8"))
+
+        # CLI schedule-remove
+        code, out, _ = self._run(
+            "--schedule-storage",
+            str(sched_path),
+            "schedule-remove",
+            "Daily Sync",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Removed schedule 'Daily Sync'", out[0])
+
+        # Interactive scheduling handler (and menu option 11)
+        from src.collection_scheduler import CollectionScheduler, JsonScheduleRepository
+
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        scheduler = CollectionScheduler(JsonScheduleRepository(sched_path))
+        answers = iter(
+            [
+                "11",  # Open scheduling submenu
+                "2",   # Set schedule
+                "Menu Daily",
+                "daily",
+                "10:15",
+                "2099-05-01",
+                "",    # default reliability
+                "1",   # View schedules & next run
+                "6",   # Back to main menu
+                "14",  # Exit
+            ]
+        )
+        outputs: list[str] = []
+        menu_code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=out_csv,
+            scheduler=scheduler,
+        )
+        self.assertEqual(menu_code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("Saved schedule 'Menu Daily'", joined)
+        self.assertIn("2099-05-01T10:15:00", joined)
+        self.assertTrue(callable(handle_manage_collection_schedule))
+
+    # Verify CLI error-handling subcommands (errors-list, errors-retry, errors-clear) & option 12.
+    def test_cli_and_interactive_collection_error_handling(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        err_path = tmp_dir / "errors.json"
+        feed_csv = tmp_dir / "retry_feed.csv"
+        out_csv = tmp_dir / "recovered.csv"
+
+        # Register a CSV feed pointing to a initially-missing path, then collect -> records error!
+        self._run(
+            "add",
+            "--name",
+            "Recoverable CSV",
+            "--type",
+            "csv_feed",
+            "--location",
+            str(feed_csv),
+            "--reliability",
+            "0.95",
+        )
+        code, out, _ = self._run(
+            "--error-storage",
+            str(err_path),
+            "collect",
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("COLLECTION ERROR & FAILURE LOG", out[0])
+        self.assertIn("Recoverable CSV", out[0])
+
+        # List recorded failures
+        code, out, _ = self._run(
+            "--error-storage",
+            str(err_path),
+            "errors-list",
+            "--status",
+            "pending_retry",
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("PENDING_RETRY", out[0])
+
+        # Fix underlying CSV file, then retry via CLI errors-retry --all
+        feed_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9801,house,York YO1,330000,3,2,https://example.com/9801\n",
+            encoding="utf-8",
+        )
+        code, out, _ = self._run(
+            "--error-storage",
+            str(err_path),
+            "errors-retry",
+            "--all",
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("Resolved           : 1", out[0])
+        self.assertIn("PROP9801", out_csv.read_text(encoding="utf-8"))
+
+        # Clear resolved errors via CLI errors-clear
+        code, out, _ = self._run("--error-storage", str(err_path), "errors-clear")
+        self.assertEqual(code, 0)
+        self.assertIn("Cleared 1 resolved failure record(s).", out[0])
+
+        # Interactive error handling handler & menu option 12
+        from src.collection_error_handler import CollectionErrorManager, JsonCollectionErrorRepository
+
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        err_mgr = CollectionErrorManager(JsonCollectionErrorRepository(err_path))
+        err_mgr.record_failure(
+            source_id="SRC_MENU",
+            source_name="Recoverable CSV",
+            source_type="csv_feed",
+            source_location=str(feed_csv),
+            error="Temporary failure",
+        )
+        answers = iter(
+            [
+                "12",  # Open error handling submenu
+                "2",   # View pending failures
+                "4",   # Retry all pending
+                "5",   # Clear resolved
+                "6",   # Back to main menu
+                "14",  # Exit
+            ]
+        )
+        outputs: list[str] = []
+        menu_code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=out_csv,
+            error_manager=err_mgr,
+        )
+        self.assertEqual(menu_code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("COLLECTION ERROR & FAILURE LOG", joined)
+        self.assertIn("COLLECTION RETRY EXECUTION REPORT", joined)
+        self.assertIn("Cleared 1 resolved failure record(s).", joined)
+        self.assertTrue(callable(handle_manage_collection_errors))
+
+    # Verify CLI history subcommands (history-list, history-show, history-clear) & interactive option 13.
+    def test_cli_and_interactive_collection_history(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        hist_path = tmp_dir / "history.json"
+        feed_csv = tmp_dir / "hist_feed.csv"
+        out_csv = tmp_dir / "hist_out.csv"
+        feed_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9901,flat,Sheffield S1,215000,2,1,https://example.com/9901\n",
+            encoding="utf-8",
+        )
+        self._run(
+            "add",
+            "--name",
+            "Sheffield Feed",
+            "--type",
+            "csv_feed",
+            "--location",
+            str(feed_csv),
+            "--reliability",
+            "0.95",
+        )
+
+        # Running collect automatically records a collection history entry.
+        code, _, _ = self._run(
+            "--history-storage",
+            str(hist_path),
+            "collect",
+            "--output-csv",
+            str(out_csv),
+        )
+        self.assertEqual(code, 0)
+
+        code, out, err = self._run(
+            "--history-storage",
+            str(hist_path),
+            "history-list",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("PROPERTY COLLECTION HISTORY REPORT", out[0])
+        self.assertIn("automated_collection", out[0])
+        self.assertIn("Sheffield Feed", out[0])
+
+        from src.collection_history import CollectionHistoryManager, JsonCollectionHistoryRepository
+
+        hist_mgr = CollectionHistoryManager(JsonCollectionHistoryRepository(hist_path))
+        latest = hist_mgr.list_history(limit=1)[0]
+
+        code, out, _ = self._run(
+            "--history-storage",
+            str(hist_path),
+            "history-show",
+            latest.history_id,
+        )
+        self.assertEqual(code, 0)
+        self.assertIn(f"History ID           : {latest.history_id}", out[0])
+        self.assertIn("Properties Collected : 1", out[0])
+
+        # Interactive menu option 13 views history and clears it cleanly.
+        manager = DataSourceManager(JsonSourceRepository(self.storage_path))
+        answers = iter(
+            [
+                "13",              # Open history submenu
+                "1",               # View all history
+                "4",               # Inspect entry by ID
+                latest.history_id,
+                "5",               # Clear history
+                "6",               # Return to main menu
+                "14",              # Exit
+            ]
+        )
+        outputs: list[str] = []
+        menu_code = handle_manage_property_data_sources(
+            manager=manager,
+            input_fn=lambda _prompt: next(answers),
+            output_fn=outputs.append,
+            target_csv_path=out_csv,
+            history_manager=hist_mgr,
+        )
+        self.assertEqual(menu_code, 0)
+        joined = "\n".join(outputs)
+        self.assertIn("PROPERTY COLLECTION HISTORY REPORT", joined)
+        self.assertIn("Cleared 1 collection history record(s).", joined)
+        self.assertTrue(callable(handle_view_collection_history))
 
 
 if __name__ == "__main__":

@@ -434,6 +434,16 @@ def _collect_from_single_source(
     return extract_property_records(body, source=source)
 
 
+# Public wrapper to collect and normalize property records from one DataSource.
+def collect_records_from_source(
+    source: DataSource,
+    fetch_fn: Callable[[DataSource], Any] | None = None,
+    timeout: float = 10.0,
+) -> list[dict[str, Any]]:
+    """Collect and normalize property records from one configured DataSource."""
+    return _collect_from_single_source(source, fetch_fn=fetch_fn, timeout=timeout)
+
+
 # --- Automated Property Data Collection Pipeline (User Story 3) ---
 # Acceptance Criteria 1-4: Collect from configured sources, extract records, deduplicate, and report.
 def run_automated_collection(
@@ -442,7 +452,7 @@ def run_automated_collection(
     min_reliability: float = 0.5,
     source_type: SourceType | str | None = None,
     persist_to_properties_csv: bool = True,
-    target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    target_csv_path: str | Path | None = None,
     deduplicate: bool = True,
     fetch_fn: Callable[[DataSource], Any] | None = None,
     timeout: float = 10.0,
@@ -460,7 +470,11 @@ def run_automated_collection(
     )
     reliable_ids = {src.source_id for src in reliable_sources}
 
-    target_path = Path(target_csv_path)
+    target_path = (
+        Path(target_csv_path)
+        if target_csv_path is not None
+        else Path(DEFAULT_PROPERTIES_CSV_PATH)
+    )
     existing_records = load_properties_csv(target_path) if deduplicate else []
     source_root_urls = {src.location.strip().lower() for src in all_configured if src.location}
 
@@ -618,7 +632,7 @@ def collect_from_registered_sources(
     manager: DataSourceManager | None = None,
     min_reliability: float = 0.5,
     persist_to_properties_csv: bool = False,
-    target_csv_path: str | Path = DEFAULT_PROPERTIES_CSV_PATH,
+    target_csv_path: str | Path | None = None,
     deduplicate: bool = True,
 ) -> list[dict[str, Any]]:
     """Collect property records from all active, reliable CSV data sources."""
@@ -631,7 +645,11 @@ def collect_from_registered_sources(
     for source in reliable_sources:
         collected.extend(collect_from_csv_source(source))
 
-    target_path = Path(target_csv_path)
+    target_path = (
+        Path(target_csv_path)
+        if target_csv_path is not None
+        else Path(DEFAULT_PROPERTIES_CSV_PATH)
+    )
     if deduplicate and collected:
         existing = load_properties_csv(target_path)
         source_urls = {src.location.strip().lower() for src in reliable_sources if src.location}
