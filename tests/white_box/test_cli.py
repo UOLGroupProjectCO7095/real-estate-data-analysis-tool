@@ -1,6 +1,6 @@
 # ==============================================================================
 # File: test/white_box/test_cli.py
-# Purpose: Pynguin white-box branch-coverage tests (--algorithm DYNAMOSA) for src/cli.py.
+# Purpose: Pynguin-generated white-box tests (DYNAMOSA) covering branch & statement logic.
 # ==============================================================================
 #  This file was automatically generated using Pynguin.
 
@@ -16,7 +16,7 @@ _pynguin_tracked = _pynguin_weakref.WeakSet()
 
 def _pynguin_deterministic_seed(self, x=None):
     if x is None:
-        x = 42
+        x = 1797615170019010800
     elif type(x).__hash__ is object.__hash__:
         x = f"{type(x).__module__}.{type(x).__name__}"
     _pynguin_orig_seed(self, x)
@@ -42,81 +42,141 @@ def _pynguin_restore_random():
 @pytest.fixture(autouse=True)
 def _pynguin_seed_random():
     _pynguin_random.Random.seed = _pynguin_deterministic_seed
-    _pynguin_random.seed(42)
+    _pynguin_random.seed(1797615170019010800)
     _pynguin_instances = getattr(
         _pynguin_random.Random.seed, "__pynguin_instances__", None
     )
     if _pynguin_instances is not None:
         for _inst in list(_pynguin_instances):
-            _inst.seed(42)
+            _inst.seed(1797615170019010800)
     yield
     _pynguin_random.Random.seed = _pynguin_orig_seed
 
 
+@pytest.mark.xfail(strict=True)
 def test_0():
-    var_30 = cli_.handle_import_csv_data(
-        input_fn=cli_.handle_run_automated_collection, output_fn=bytes
-    )
-    assert var_30 == 0
+    var_0 = cli_.handle_import_csv_data()
+    assert var_0 == 0
+    cli_.build_parser()
+    var_2 = int
+    cli_.handle_import_csv_data(input_fn=var_2)
 
 
+@pytest.mark.xfail(strict=True)
 def test_1():
-    var_30 = cli_.handle_import_csv_data(
-        target_csv_path={
-            "web_scraper": False,
-            "Extract and report records without writing to Data/properties.csv.": -1001.46,
-        },
-        input_fn=str,
+    cli_.handle_extract_property_specifications(
+        target_csv_path=b"mK{v\x13\xe8\xf3", input_fn=cli_.handle_import_csv_data
     )
-    assert var_30 == 1
 
 
 @pytest.mark.xfail(strict=True)
 def test_2():
-    cli_.handle_run_automated_collection(manager=(), input_fn=set())
+    cli_.handle_run_automated_collection()
 
 
+@pytest.mark.xfail(strict=True)
 def test_3():
-    var_33 = cli_.handle_manage_property_data_sources(
-        target_csv_path="nDescription (optional): nn"
-    )
-    assert var_33 == 0
-
-
-def test_4():
-    var_1 = cli_.handle_manage_property_data_sources
-    var_2 = cli_.handle_import_csv_data(input_fn=var_1)
-    assert var_2 == 1
-    var_53 = cli_.handle_manage_property_data_sources()
-    assert var_53 == 0
+    var_0 = cli_.handle_import_csv_data(input_fn=cli_.handle_extract_property_locations)
+    assert var_0 == 1
     cli_.build_parser()
+    var_2 = lambda *args, **kwargs: "cmdc'1fa?seMT\n~,}w"
+    var_3 = cli_.handle_extract_property_prices(source_csv_path=[], input_fn=var_2)
+    assert var_3 == 1
+    cli_.handle_run_automated_collection(
+        manager=var_2, target_csv_path={"extract-specs": True}, input_fn=var_0
+    )
+
+
+@pytest.mark.xfail(strict=True)
+def test_4():
+    var_5 = cli_.handle_extract_property_prices(
+        input_fn=lambda *args, **kwargs: 'C3R/zP"@{8u;o>3\nxu', output_fn=str
+    )
+    assert var_5 == 1
+    cli_.handle_manage_property_data_sources(
+        input_fn=var_5, output_fn=["1=(o[9WR\r", 9]
+    )
 
 
 @pytest.mark.xfail(strict=True)
 def test_5():
-    cli_.build_parser()
-    var_1 = cli_.handle_manage_property_data_sources
-    var_2 = cli_.handle_import_csv_data(input_fn=var_1)
-    assert var_2 == 1
-    var_3 = cli_.handle_import_csv_data()
-    assert var_3 == 0
-    var_4 = cli_.handle_manage_property_data_sources(
-        target_csv_path=b"\xb6\xc8\xa2'\xbdcQ\\\x1b\x17\x01\xf1N"
+    cli_.handle_extract_property_prices(
+        source_csv_path=[-1391.81, ",((=U;}~ ", -1033],
+        input_fn=tuple,
+        output_fn=lambda *args, **kwargs: "3",
     )
-    assert var_4 == 0
-    cli_.handle_manage_property_data_sources()
-    cli_.handle_manage_property_data_sources()
-    cli_.handle_import_csv_data()
-    cli_.build_parser()
-    cli_.build_parser()
-    var_23 = cli_.handle_import_csv_data()
-    cli_.handle_manage_property_data_sources(input_fn=var_23)
 
 
 def test_6():
+    var_3 = cli_.handle_extract_property_prices()
+    assert var_3 == 0
+
+
+def test_7():
+    var_0 = cli_.handle_import_csv_data(input_fn=cli_.handle_extract_property_locations)
+    assert var_0 == 1
+    cli_.build_parser()
+    var_29 = cli_.handle_import_csv_data()
+    assert var_29 == 0
+    cli_.build_parser()
     cli_.build_parser()
 
 
 @pytest.mark.xfail(strict=True)
-def test_7():
-    cli_.handle_import_csv_data(target_csv_path=-93, input_fn=dict)
+def test_8():
+    cli_.handle_extract_property_specifications(
+        source_csv_path=10, target_csv_path=None
+    )
+
+
+def test_9():
+    var_3 = cli_.handle_extract_property_specifications(target_csv_path=())
+    assert var_3 == 0
+
+
+@pytest.mark.xfail(strict=True)
+def test_10():
+    var_0 = lambda *args, **kwargs: False
+    cli_.handle_manage_property_data_sources(
+        manager=complex(-1236.8431, 2730.10245), output_fn=var_0, target_csv_path=[]
+    )
+
+
+@pytest.mark.xfail(strict=True)
+def test_11():
+    cli_.handle_manage_property_data_sources(
+        target_csv_path=b'^\x87d\xfer"\x8f!\xad\x19\xd7.\x11\x1d\xdd\x15\x03\xac'
+    )
+
+
+def test_12():
+    cli_.build_parser()
+
+
+def test_13():
+    var_5 = cli_.handle_extract_property_locations(output_fn={})
+    assert var_5 == 0
+
+
+def test_14():
+    var_5 = cli_.handle_manage_property_data_sources()
+    assert var_5 == 0
+
+
+@pytest.mark.xfail(strict=True)
+def test_15():
+    cli_.handle_manage_property_data_sources(input_fn=True)
+
+
+@pytest.mark.xfail(strict=True)
+def test_16():
+    cli_.build_parser()
+    cli_.handle_extract_property_locations(input_fn={})
+
+
+@pytest.mark.xfail(strict=True)
+def test_17():
+    cli_.handle_extract_property_specifications(
+        target_csv_path=b"\xf5Ue9\x9b\t\xe2|\xb5\xc4\xf8\x7f\xed\x98\xe6\xe2",
+        input_fn=lambda *args, **kwargs: "d0#\n;Y<\\Y6e7^FRENE ",
+    )

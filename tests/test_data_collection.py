@@ -357,6 +357,90 @@ class TestDataCollectionIntegration(unittest.TestCase):
         self.assertEqual(second_run.records_persisted, 0)
         self.assertEqual(second_run.duplicates_skipped, 4)
 
+    # Verify automated extraction cleans shorthand prices (k/m/pw/pcm) via price_extractor.
+    def test_extract_property_records_normalizes_shorthand_prices(self) -> None:
+        payload = [
+            {
+                "id": "API_P1",
+                "type": "house",
+                "location": "Manchester",
+                "asking_price": "£275k",
+                "beds": 3,
+                "baths": 2,
+                "url": "https://example.com/api_p1",
+            },
+            {
+                "id": "API_P2",
+                "type": "studio",
+                "location": "Leicester",
+                "description": "Modern room from £140 pw all inclusive",
+                "beds": 1,
+                "baths": 1,
+                "url": "https://example.com/api_p2",
+            },
+        ]
+        extracted = extract_property_records(payload)
+        self.assertEqual(extracted[0]["price"], "275000")
+        self.assertEqual(extracted[1]["price"], "140")
+
+    # Verify automated extraction resolves split location components and postcodes cleanly.
+    def test_extract_property_records_normalizes_location_details(self) -> None:
+        payload = [
+            {
+                "id": "API_L1",
+                "type": "apartment",
+                "area": "Edgbaston",
+                "city": "B'ham",
+                "postcode": "b15 2tt",
+                "price": "225000",
+                "beds": 2,
+                "baths": 1,
+                "url": "https://example.com/api_l1",
+            },
+            {
+                "id": "API_L2",
+                "type": "house",
+                "location": "",
+                "description": "Victorian terrace in Headingley, Leeds LS6 3AA",
+                "price": "390000",
+                "beds": 3,
+                "baths": 2,
+                "url": "https://example.com/api_l2",
+            },
+        ]
+        extracted = extract_property_records(payload)
+        self.assertEqual(extracted[0]["location"], "Edgbaston, Birmingham B15 2TT")
+        self.assertIn("Leeds", extracted[1]["location"])
+        self.assertIn("LS6 3AA", extracted[1]["location"])
+
+    # Verify automated extraction resolves bedrooms, bathrooms, and canonical property_type.
+    def test_extract_property_records_normalizes_specifications(self) -> None:
+        payload = [
+            {
+                "id": "API_S1",
+                "type": "Semi Detached",
+                "location": "Oxford OX1",
+                "price": "410000",
+                "beds": "3 beds",
+                "baths": "1.5 baths",
+                "url": "https://example.com/api_s1",
+            },
+            {
+                "id": "API_S2",
+                "location": "London NW1",
+                "description": "Bright two bedroom studio flat with 1 bathroom",
+                "price": "260000",
+                "url": "https://example.com/api_s2",
+            },
+        ]
+        extracted = extract_property_records(payload)
+        self.assertEqual(extracted[0]["property_type"], "semi-detached")
+        self.assertEqual(extracted[0]["bedrooms"], "3")
+        self.assertEqual(extracted[0]["bathrooms"], "1.5")
+        self.assertEqual(extracted[1]["property_type"], "studio")
+        self.assertEqual(extracted[1]["bedrooms"], "2")
+        self.assertEqual(extracted[1]["bathrooms"], "1")
+
 
 if __name__ == "__main__":
     unittest.main()
