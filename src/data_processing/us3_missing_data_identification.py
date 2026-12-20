@@ -8,7 +8,7 @@ in property records and summarises data completeness.
 import math
 from typing import Any, Dict, List, Optional
 
-from .common import MISSING_TOKENS, REQUIRED_FIELDS
+from .common import MISSING_TOKENS, OPTIONAL_FIELDS, REQUIRED_FIELDS
 
 
 # --------------------------------------------------------------------------- AC1
@@ -74,6 +74,10 @@ def completeness_percentage(records: List[Dict[str, Any]],
 def generate_missing_data_report(records: List[Dict[str, Any]]) -> str:
     incomplete = identify_incomplete_records(records)
     summary = missing_field_summary(records)
+    present_optional = [
+        f for f in OPTIONAL_FIELDS
+        if any(isinstance(r, dict) and f in r for r in records)
+    ]
     lines = [
         "=" * 60,
         "MISSING DATA IDENTIFICATION REPORT (User Story 3)",
@@ -86,6 +90,11 @@ def generate_missing_data_report(records: List[Dict[str, Any]]) -> str:
         "Missing values per field:",
     ]
     lines.extend(f"    {field:<14}: {count}" for field, count in summary.items())
+    if present_optional:
+        opt_summary = missing_field_summary(records, present_optional)
+        lines.append("-" * 60)
+        lines.append("Optional floor-area fields missing:")
+        lines.extend(f"    {field:<14}: {count}" for field, count in opt_summary.items())
     if incomplete:
         lines.append("-" * 60)
         for entry in incomplete:

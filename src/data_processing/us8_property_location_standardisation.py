@@ -44,6 +44,8 @@ CITY_ALIASES: Dict[str, str] = {
     "oxford": "Oxford",
     "york": "York",
     "surrey": "Surrey",
+    "cambridge": "Cambridge",
+    "brighton": "Brighton",
 }
 
 KNOWN_CITIES = set(CITY_ALIASES.values())
@@ -66,6 +68,8 @@ CITY_POSTCODE_PREFIXES: Dict[str, tuple] = {
     "Glasgow": ("G",),
     "Cardiff": ("CF",),
     "Newcastle upon Tyne": ("NE",),
+    "Cambridge": ("CB",),
+    "Brighton": ("BN",),
     "London": ("E", "EC", "N", "NW", "SE", "SW", "W", "WC"),
 }
 
@@ -227,7 +231,7 @@ def standardise_address(value: Any) -> Optional[str]:
 def _extract_components(record: Dict[str, Any]) -> Dict[str, Optional[str]]:
     """Extract and standardise address, city, and postcode from a property record."""
     raw_loc = str(record.get("location") or "").strip()
-    raw_addr = record.get("address")
+    raw_addr = record.get("address") if record.get("address") not in (None, "") else record.get("area")
     raw_city = record.get("city")
     raw_pc = record.get("postcode")
 
@@ -333,7 +337,7 @@ def identify_incomplete_or_inconsistent_locations(
         raw_loc = record.get("location")
         raw_city = record.get("city")
         raw_pc = record.get("postcode")
-        raw_addr = record.get("address")
+        raw_addr = record.get("address") if record.get("address") not in (None, "") else record.get("area")
 
         has_any_input = any(
             isinstance(v, str) and v.strip() and v.strip().lower() not in MISSING_TOKENS

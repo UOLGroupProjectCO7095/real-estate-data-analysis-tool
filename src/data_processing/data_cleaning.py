@@ -2878,7 +2878,7 @@ def save_student_property_record(
     import json
     import csv
 
-    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     if csv_path is None:
         csv_path = os.path.join(base_dir, "Data", "properties.csv")
     if json_path is None:
@@ -2949,7 +2949,7 @@ def load_student_accommodations(json_path: Optional[str] = None) -> List[Dict[st
     import os
     import json
     if json_path is None:
-        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         json_path = os.path.join(base_dir, "Data", "student_accommodations.json")
 
     if not os.path.exists(json_path):
@@ -3256,7 +3256,7 @@ def generate_data_processing_summary(
 
     # 1. Fetch records if not passed
     if records is None:
-        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         csv_path = os.path.join(base_dir, "Data", "properties.csv")
         records = []
         if os.path.exists(csv_path):

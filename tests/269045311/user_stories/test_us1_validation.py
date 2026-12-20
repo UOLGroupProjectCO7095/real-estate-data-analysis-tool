@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.user_stories.us1_property_record_validation import (
+from src.data_processing.us1_property_record_validation import (
     generate_validation_report,
     validate_listing_url,
     validate_location,
@@ -75,6 +75,10 @@ class TestUS1AC3Formats(unittest.TestCase):
 
         self.assertIsNone(validate_listing_url("https://amberstudent.com/places/x-123"))
         self.assertIsNotNone(validate_listing_url("not-a-url"))
+
+        self.assertTrue(validate_record(valid_record(area_sqm="72.0", floor_area="72.0"))["is_valid"])
+        self.assertFalse(validate_record(valid_record(area_sqm="-10"))["is_valid"])
+        self.assertFalse(validate_record(valid_record(floor_area="invalid"))["is_valid"])
 
 
 class TestUS1AC4AndAC5DatasetSplitAndReport(unittest.TestCase):

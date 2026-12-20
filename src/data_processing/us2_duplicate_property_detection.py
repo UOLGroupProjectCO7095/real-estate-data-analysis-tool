@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
 
 from .common import REQUIRED_FIELDS
+from .us5_data_format_standardisation import PROPERTY_TYPE_SYNONYMS
 
 ATTRIBUTE_FIELDS = ["property_type", "location", "price", "bedrooms", "bathrooms"]
 NUMERIC_ATTRIBUTES = ("price", "bedrooms", "bathrooms")
@@ -21,13 +22,23 @@ def _norm_text(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value)).strip().lower()
 
 
+def _norm_property_type(value: Any) -> str:
+    text = _norm_text(value)
+    if not text:
+        return ""
+    return PROPERTY_TYPE_SYNONYMS.get(text, text.replace(" ", "-"))
+
+
 def _norm_number(value: Any) -> Optional[float]:
-    """Parse numbers such as 320000, '320,000', '£320,000', '450k', '1.2m'."""
+    """Parse numbers such as 320000, '320,000', '£320,000', '£115 pw', '450k', '1.2m'."""
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
         return float(value)
-    text = str(value).strip().lower().replace(",", "").replace("£", "").replace("$", "")
+    text = _norm_text(value)
+    text = re.sub(r"^(?:gbp|usd|eur)\s*", "", text)
+    text = re.sub(r"[£$€,\s]", "", text)
+    text = re.sub(r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$", "", text)
     multiplier = 1.0
     if text.endswith("k"):
         multiplier, text = 1_000.0, text[:-1]
@@ -75,6 +86,10 @@ def is_attribute_duplicate(rec1: Dict[str, Any], rec2: Dict[str, Any]) -> bool:
         if field in NUMERIC_ATTRIBUTES:
             a, b = _norm_number(rec1.get(field)), _norm_number(rec2.get(field))
             if a is None or b is None or abs(a - b) > 1e-9:
+                return False
+        elif field == "property_type":
+            a, b = _norm_property_type(rec1.get(field)), _norm_property_type(rec2.get(field))
+            if not a or a != b:
                 return False
         else:
             a, b = _norm_text(rec1.get(field)), _norm_text(rec2.get(field))

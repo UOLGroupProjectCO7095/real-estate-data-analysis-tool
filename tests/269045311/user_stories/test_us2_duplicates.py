@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.user_stories.us2_duplicate_property_detection import (
+from src.data_processing.us2_duplicate_property_detection import (
     find_duplicates,
     generate_duplicate_report,
     is_attribute_duplicate,
@@ -47,6 +47,12 @@ class TestUS2Duplicates(unittest.TestCase):
     def test_attribute_duplicates(self):
         self.assertTrue(is_attribute_duplicate(rec(), rec(property_id="X1", price="£320,000", listing_url="")))
         self.assertTrue(is_attribute_duplicate(rec(), rec(price="320k")))
+        self.assertTrue(
+            is_attribute_duplicate(
+                rec(property_type="Flat", price="115"),
+                rec(property_type="apartment", price="£115 pw"),
+            )
+        )
         self.assertFalse(is_attribute_duplicate(rec(), rec(bedrooms="4")))
 
     def test_find_remove_duplicates_and_report(self):

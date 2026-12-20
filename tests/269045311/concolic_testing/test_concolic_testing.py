@@ -16,7 +16,7 @@ HOW CONCOLIC TESTING WORKS IN THIS ENGINE:
 
 import unittest
 from typing import List, Tuple, Any
-from src.data_cleaning import (
+from src.data_processing.data_cleaning import (
     validate_price,
     validate_room_count,
     validate_required_fields,
@@ -121,7 +121,7 @@ class ConcolicDuplicateExplorer:
         self.explored_paths: List[str] = []
 
     def evaluate_and_solve_next(self, pair: Tuple[dict, dict]) -> Tuple[bool, str, str, Any]:
-        from src.data_cleaning import is_exact_duplicate, is_url_duplicate, is_semantic_duplicate
+        from src.data_processing.data_cleaning import is_exact_duplicate, is_url_duplicate, is_semantic_duplicate
 
         rec1, rec2 = pair
         is_exact, _ = is_exact_duplicate(rec1, rec2)

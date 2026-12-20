@@ -12,8 +12,8 @@ import os
 import tempfile
 import unittest
 
-from src.user_stories.common import load_properties
-from src.user_stories.us4_property_data_cleaning import (
+from src.data_processing.common import load_properties
+from src.data_processing.us4_property_data_cleaning import (
     clean_records,
     correct_property_data,
     generate_cleaning_report,
@@ -67,11 +67,20 @@ class TestUS4AC2RemoveUnwantedSpacesAndCharacters(unittest.TestCase):
 
 class TestUS4AC3CorrectDataWherePossible(unittest.TestCase):
     def test_corrects_data_and_imputes_missing_rooms_without_mutating_input(self):
-        raw = rec(price="£320,000", bedrooms="3", bathrooms="2", extra_col="drop me")
+        raw = rec(
+            price="£320,000",
+            bedrooms="3",
+            bathrooms="2",
+            area_sqm="110 sqm",
+            floor_area="N/A",
+            extra_col="drop me",
+        )
         corrected = correct_property_data(raw)
         self.assertEqual(corrected["price"], 320000.0)
         self.assertEqual(corrected["bedrooms"], 3)
         self.assertEqual(corrected["bathrooms"], 2.0)
+        self.assertEqual(corrected["area_sqm"], 110.0)
+        self.assertEqual(corrected["floor_area"], 110.0)
         self.assertNotIn("extra_col", corrected)
 
         records = [rec(), rec(property_id="P2", bedrooms="null", price="£250,000")]

@@ -10,9 +10,10 @@
 |---|-----------|----------------|
 | AC1 | The system should identify property types from property records. | `identify_property_types()` |
 | AC2 | The system should classify properties such as houses, flats and apartments. | `classify_category()` |
-| AC3 | The system should assign the correct category to each property. | `classify_property()`, `classify_records()` |
+| AC3 | The system should assign the correct category, listing type (`Sale`/`Rental`), price band, and size band to each property. | `classify_property()`, `classify_records()` |
 | AC4 | The system should identify properties with missing or unknown categories. | `identify_missing_or_unknown_categories()` |
 
 ## Related Files
-- Implementation: `src/user_stories/us6_property_category_classification.py`
-- Tests: `tests/user_stories/test_us6_classification.py`
+- Input Source: `Data/properties.csv` (shared with Data Collection & Property Management)
+- Implementation: `src/data_processing/us6_property_category_classification.py`
+- Tests: `tests/269045311/user_stories/test_us6_classification.py`

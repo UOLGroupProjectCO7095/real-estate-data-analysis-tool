@@ -7,7 +7,7 @@ Author: Member 2 (Data Processing)
 """
 
 import unittest
-from src.data_cleaning import (
+from src.data_processing.data_cleaning import (
     validate_price,
     validate_room_count,
     validate_property_type,
@@ -131,7 +131,7 @@ class TestBoundaryValueAnalysis(unittest.TestCase):
 
     # --- Configured Price Boundaries BVA ---
     def test_configured_price_boundaries_bva(self):
-        from src.data_cleaning import validate_price_boundaries
+        from src.data_processing.data_cleaning import validate_price_boundaries
         min_p = 100.0
         max_p = 50_000_000.0
 
@@ -147,7 +147,7 @@ class TestBoundaryValueAnalysis(unittest.TestCase):
 
     # --- Property Attribute Size BVA ---
     def test_property_size_bva(self):
-        from src.data_cleaning import validate_property_attributes
+        from src.data_processing.data_cleaning import validate_property_attributes
         # Lower bound: 0 (invalid), 0.1 (valid), 1 (valid)
         self.assertFalse(validate_property_attributes({"size_sqft": 0})[0])
         self.assertTrue(validate_property_attributes({"size_sqft": 0.1})[0])
@@ -159,7 +159,7 @@ class TestBoundaryValueAnalysis(unittest.TestCase):
 
     # --- Duplicate Detection Cardinality Boundaries BVA ---
     def test_duplicate_dataset_cardinality_boundaries(self):
-        from src.data_cleaning import identify_duplicates
+        from src.data_processing.data_cleaning import identify_duplicates
         # Boundary 0: Empty list
         rep_0 = identify_duplicates([])
         self.assertEqual(rep_0["total_records"], 0)
@@ -183,7 +183,7 @@ class TestBoundaryValueAnalysis(unittest.TestCase):
 
     # --- Property Record Comparison Boundaries (BVA) ---
     def test_property_record_comparison_boundaries_bva(self):
-        from src.data_cleaning import compare_property_records
+        from src.data_processing.data_cleaning import compare_property_records
         base = {
             "property_id": "P_BASE",
             "property_type": "flat",

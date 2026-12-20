@@ -5,10 +5,13 @@ Assigns each property a category, listing type, price band and size band.
 """
 
 import copy
+import math
+import re
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
 from .common import RENT_SALE_THRESHOLD
+from .us5_data_format_standardisation import PROPERTY_TYPE_SYNONYMS
 
 UNCLASSIFIED = "Unclassified"
 
@@ -30,8 +33,21 @@ SALE_BANDS = [(200_000.0, "Budget"), (500_000.0 + 1e-9, "Mid-range"),
 def _to_float(value: Any) -> Optional[float]:
     if value is None or isinstance(value, bool):
         return None
+    if isinstance(value, (int, float)):
+        num = float(value)
+        return num if math.isfinite(num) else None
+    text = str(value).strip().lower()
+    text = re.sub(r"^(?:gbp|usd|eur)\s*", "", text)
+    text = re.sub(r"[£$€,\s]", "", text)
+    text = re.sub(r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$", "", text)
+    multiplier = 1.0
+    if text.endswith("k"):
+        multiplier, text = 1_000.0, text[:-1]
+    elif text.endswith("m"):
+        multiplier, text = 1_000_000.0, text[:-1]
     try:
-        return float(str(value).replace(",", "").replace("£", "").strip())
+        num = float(text) * multiplier
+        return num if math.isfinite(num) else None
     except ValueError:
         return None
 
@@ -54,7 +70,8 @@ def identify_property_types(records: List[Dict[str, Any]]) -> List[Dict[str, Any
 def classify_category(property_type: Any) -> str:
     if property_type is None or str(property_type).strip() == "":
         return UNCLASSIFIED
-    key = str(property_type).strip().lower().replace(" ", "-")
+    raw = re.sub(r"\s+", " ", str(property_type).strip().lower())
+    key = PROPERTY_TYPE_SYNONYMS.get(raw, raw.replace(" ", "-"))
     return CATEGORY_BY_TYPE.get(key, UNCLASSIFIED)
 
 

@@ -8,7 +8,7 @@ Author: Member 2 (Data Processing)
 """
 
 import unittest
-from src.data_cleaning import (
+from src.data_processing.data_cleaning import (
     validate_required_fields,
     validate_property_id,
     validate_property_type,
@@ -201,7 +201,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
     # White-Box Branch Coverage for All 8 Validation Areas
     # =========================================================================
     def test_white_box_validate_data_types_branches(self):
-        from src.data_cleaning import validate_data_types
+        from src.data_processing.data_cleaning import validate_data_types
         # None and non-dict branches
         self.assertFalse(validate_data_types(None)[0])
         self.assertFalse(validate_data_types("not_dict")[0])
@@ -234,7 +234,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertFalse(validate_data_types({"listing_url": 999})[0])
 
     def test_white_box_property_attributes_branches(self):
-        from src.data_cleaning import validate_property_attributes
+        from src.data_processing.data_cleaning import validate_property_attributes
         self.assertFalse(validate_property_attributes(None)[0])
         self.assertFalse(validate_property_attributes("string")[0])
 
@@ -252,7 +252,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertTrue(validate_property_attributes({"year_built": 2020})[0])
 
     def test_white_box_location_format_branches(self):
-        from src.data_cleaning import validate_location_format
+        from src.data_processing.data_cleaning import validate_location_format
         self.assertFalse(validate_location_format(None)[0])
         self.assertFalse(validate_location_format(12345)[0])
         self.assertFalse(validate_location_format("")[0])
@@ -261,7 +261,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertTrue(validate_location_format("Leeds Central")[0])
 
     def test_white_box_date_branches(self):
-        from src.data_cleaning import validate_date_format, validate_date_chronology
+        from src.data_processing.data_cleaning import validate_date_format, validate_date_chronology
         self.assertFalse(validate_date_format(None)[0])
         self.assertFalse(validate_date_format(12345)[0])
         self.assertFalse(validate_date_format("")[0])
@@ -278,7 +278,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertTrue(validate_date_chronology("2026-11-01", "2026-11-20")[0])  # updated >= listing
 
     def test_white_box_cross_field_and_allowed_values_branches(self):
-        from src.data_cleaning import validate_cross_field_consistency, validate_allowed_values
+        from src.data_processing.data_cleaning import validate_cross_field_consistency, validate_allowed_values
         self.assertFalse(validate_cross_field_consistency(None)[0])
         self.assertFalse(validate_cross_field_consistency("not_dict")[0])
 
@@ -309,7 +309,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
     # White-Box Branch Coverage for Duplicate Engine
     # =========================================================================
     def test_white_box_canonicalize_url(self):
-        from src.data_cleaning import canonicalize_url
+        from src.data_processing.data_cleaning import canonicalize_url
         self.assertEqual(canonicalize_url(None), "")
         self.assertEqual(canonicalize_url(12345), "")
         url = "https://EXAMPLE.COM/places/flat-1/?utm_source=fb&utm_medium=cpc&id=10"
@@ -319,7 +319,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertTrue(canon.startswith("https://example.com/places/flat-1"))
 
     def test_white_box_duplicate_pair_and_handling_branches(self):
-        from src.data_cleaning import (
+        from src.data_processing.data_cleaning import (
             is_exact_duplicate,
             is_url_duplicate,
             is_semantic_duplicate,
@@ -361,7 +361,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertEqual(len(deduped), 1)
 
     def test_white_box_compare_property_records_branches(self):
-        from src.data_cleaning import compare_property_records, format_comparison_table
+        from src.data_processing.data_cleaning import compare_property_records, format_comparison_table
         # None and non-dict branches
         self.assertFalse(compare_property_records(None, {})["is_match"])
         self.assertFalse(compare_property_records({}, None)["is_match"])
@@ -392,7 +392,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertIn("...", tbl) # Truncation executed
 
     def test_white_box_student_accommodation_branches(self):
-        from src.data_cleaning import (
+        from src.data_processing.data_cleaning import (
             validate_student_accommodation_factors,
             validate_student_property_record,
             format_student_property_details,
@@ -481,7 +481,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertEqual(loaded_empty, [])
 
         # 11. match_amberstudent_location branches
-        from src.data_cleaning import match_amberstudent_location, get_amberstudent_preferred_locations, format_amberstudent_locations_catalog
+        from src.data_processing.data_cleaning import match_amberstudent_location, get_amberstudent_preferred_locations, format_amberstudent_locations_catalog
         self.assertIsNone(match_amberstudent_location(None))
         self.assertIsNone(match_amberstudent_location(12345))
         self.assertIsNone(match_amberstudent_location("unmatched_remote_valley_xyz"))
@@ -490,7 +490,7 @@ class TestWhiteBoxBranchCoverage(unittest.TestCase):
         self.assertGreater(len(get_amberstudent_preferred_locations()), 0)
 
     def test_white_box_missing_info_and_summary_branches(self):
-        from src.data_cleaning import (
+        from src.data_processing.data_cleaning import (
             identify_missing_property_info,
             generate_missing_data_report,
             generate_data_processing_summary,

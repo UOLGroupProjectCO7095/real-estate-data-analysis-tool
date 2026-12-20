@@ -6,7 +6,7 @@ CO7095 group project.
 | Module | Member | Location |
 |---|---|---|
 | Data Collection | 1 | `src/data_collection.py` |
-| Data Processing | 2 | `src/data_cleaning.py`, `src/user_stories/` |
+| Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `tests/269045311/` |
 | Analytics | 3 | `src/analytics/` |
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
 
@@ -34,6 +34,55 @@ Options 1 to 16 are the Data Processing features. Options 17 to 25 are the Prope
 Options 26 to 34 are the Data Collection features. 
 Option 35 opens the Analytics submenu 
 Option 36 (or 0) exits.
+
+## Data Processing module (Sprints 01–03, 9 User Stories)
+
+Options 1 to 16 in `main.py` run the Data Processing features on `Data/properties.csv` (including `area_sqm` and `floor_area`), producing cleaned, standardised, and classified datasets (`Data/cleaned_properties.csv`, `Data/standardised_properties.csv`, `Data/original_properties.csv`, and `Data/processed_properties.csv`) for downstream Analytics. 
+Options 1–4 handle ingestion, external source merging, 12-factor manual student entry and listing URL extraction; 
+Options 5–13 implement the 9 User Stories across Sprints 01–03; 
+Options 14–16 provide side-by-side comparison, automated QA testing and executive summary reports.
+
+| Sprint & User Story | Menu | Module | Summary |
+|---|---|---|---|
+| Sprint 01 - US1: Property Record Validation | 5 | `src/data_processing/us1_property_record_validation.py` | Validate required fields, price bounds, ID/type/location/room/URL formats, and optional `area_sqm` & `floor_area` values |
+| Sprint 01 - US2: Duplicate Property Detection | 6 | `src/data_processing/us2_duplicate_property_detection.py` | Detect exact, property ID, canonical URL, and cross-source attribute duplicates, remove duplicates, and generate audit reports |
+| Sprint 01 - US3: Missing Data Identification | 7 | `src/data_processing/us3_missing_data_identification.py` | Detect blank and placeholder values (`N/A`, `null`, `none`, `tbd`, `poa`), count missing fields, and report dataset completeness |
+| Sprint 02 - US4: Property Data Cleaning | 8 | `src/data_processing/us4_property_data_cleaning.py` | Remove unwanted characters and non-schema fields, clean prices/rooms/areas, impute missing room counts, and save `Data/cleaned_properties.csv` |
+| Sprint 02 - US5: Data Format Standardisation | 9 | `src/data_processing/us5_data_format_standardisation.py` | Standardise property IDs, types, prices, room counts, floor areas (`sqm`/`sq ft`), dates, and URLs into `Data/standardised_properties.csv` |
+| Sprint 02 - US6: Property Category Classification | 10 | `src/data_processing/us6_property_category_classification.py` | Classify `category` (`Residential`, `Student Accommodation`, `Commercial`, `Land`), `listing_type` (`Sale`/`Rental`), `price_band`, and `size_band` |
+| Sprint 03 - US7: Property Price Validation | 11 | `src/data_processing/us7_property_price_validation.py` | Retrieve and validate numeric prices, flag missing/zero/negative or unusual prices (`< £50` or `> £50,000,000`), and filter valid records |
+| Sprint 03 - US8: Property Location Standardisation | 12 | `src/data_processing/us8_property_location_standardisation.py` | Standardise UK city/town aliases, street addresses/areas, and postcodes, and flag incomplete or inconsistent city-postcode pairs |
+| Sprint 03 - US9: Processed Property Data Management | 13 | `src/data_processing/us9_processed_property_data_management.py` | Store originals (`Data/original_properties.csv`) separately from processed records (`Data/processed_properties.csv`) with `source_ref_id` lineage and status tracking |
+
+### Data Processing CLI commands
+
+```powershell
+# Run the full 9-User-Story pipeline (Data/properties.csv -> Data/processed_properties.csv)
+python -m src.data_processing --pipeline
+
+# Sprint 01: Record Validation, Duplicate Detection & Missing Data Identification
+python -m src.data_processing --story 1
+python -m src.data_processing --story 2
+python -m src.data_processing --story 3
+
+# Sprint 02: Data Cleaning, Format Standardisation & Category Classification
+python -m src.data_processing --story 4
+python -m src.data_processing --story 5
+python -m src.data_processing --story 6
+
+# Sprint 03: Price Validation, Location Standardisation & Processed Data Management
+python -m src.data_processing --story 7
+python -m src.data_processing --story 8
+python -m src.data_processing --story 9
+
+# Run on a specific CSV file or launch the interactive Data Processing user-story runner
+python -m src.data_processing --file Data/properties.csv --story 9
+python -m src.data_processing
+
+# Run all 36 User Story tests (US1–US9) or the full 100-test QA suite with coverage
+python -m unittest discover -s tests/269045311/user_stories -p "test_*.py" -v
+python run_tests_with_coverage.py
+```
 
 ## Properties module
 
