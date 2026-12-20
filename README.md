@@ -5,9 +5,9 @@ CO7095 group project.
 
 | Module | Member | Location |
 |---|---|---|
-| Data Collection | 1 | `src/data_collection.py`, `src/cli.py`, `src/data_sources.py`, `src/csv_importer.py`, `src/price_extractor.py`, `src/location_extractor.py`, `src/specification_extractor.py`, `src/collection_scheduler.py`, `src/collection_error_handler.py`, `src/collection_history.py` |
+| Data Collection | 1 | `src/data_collection.py` |
 | Data Processing | 2 | `src/data_cleaning.py`, `src/user_stories/` |
-| Analytics | 3 | not merged yet |
+| Analytics | 3 | `src/analytics/` |
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
 
 ## Setup in PyCharm
@@ -31,7 +31,27 @@ python main.py
 ```
 
 Options 1 to 16 are the Data Processing features. Options 17 to 25 are the Properties features.
-Options 26 to 34 are the Data Collection features. Option 35 (or 0) exits.
+Options 26 to 34 are the Data Collection features. 
+Option 35 opens the Analytics submenu 
+Option 36 (or 0) exits.
+
+## Properties module
+
+| User story | Menu | Function in `Property_manager.py` |
+|---|---|---|
+| US-4.1 Property registration | 17 | `register_property` |
+| US-4.2 Property information retrieval | 18 | `get_property` |
+| US-4.3 Property record updating | 19 | `update_property` |
+| US-4.4 Property record deletion | 20 | `delete_property` |
+| US-4.5 Property search | 21 | `search_properties` |
+| US-4.6 Location based filtering | 22 | `filter_by_location` |
+| US-4.7 Price based filtering | 23 | `filter_by_price` |
+| US-4.8 Property type filtering | 24 | `filter_by_type` |
+| US-4.9 Property sorting and comparison | 25 | `sort_properties`, `compare_properties` |
+
+Records are kept in `Data/properties.csv` (comma-separated). Options 17, 19 and 20 change this file.
+Its `price` column holds both weekly rents and sale prices, so option 25 reports a rent and a sale
+price as "not comparable".
 
 ## Data Collection module (Sprints 01–03, 9 User Stories)
 
@@ -74,23 +94,29 @@ python main.py history-list
 python main.py history-show <history_id>
 ```
 
-## Properties module
+## Analytics module
 
-| User story | Menu | Function in `Property_manager.py` |
-|---|---|---|
-| US-4.1 Property registration | 17 | `register_property` |
-| US-4.2 Property information retrieval | 18 | `get_property` |
-| US-4.3 Property record updating | 19 | `update_property` |
-| US-4.4 Property record deletion | 20 | `delete_property` |
-| US-4.5 Property search | 21 | `search_properties` |
-| US-4.6 Location based filtering | 22 | `filter_by_location` |
-| US-4.7 Price based filtering | 23 | `filter_by_price` |
-| US-4.8 Property type filtering | 24 | `filter_by_type` |
-| US-4.9 Property sorting and comparison | 25 | `sort_properties`, `compare_properties` |
+The Analytics submenu is available from the main application using option 35.
 
-Records are kept in `Data/properties.csv` (comma-separated). Options 17, 19 and 20 change this file.
-Its `price` column holds both weekly rents and sale prices, so option 25 reports a rent and a sale
-price as "not comparable".
+| User Story | Menu Option | Module | Summary |
+|---|---|---|---|
+| US-01: Average Property Prices | 1 | `src/analytics/average_price.py` | Calculate and display average sale prices and rental prices separately, ignoring missing or invalid prices. |
+| US-02: Price per Square Metre | 2 | `src/analytics/price_per_sqm.py` | Calculate and display property prices per square metre for sales and rentals separately, using available floor-area measurements. |
+| US-03: Property Price Comparison | 3 | `src/analytics/property_comparison.py` | Compare two or more selected properties of the same listing type, displaying the highest price, lowest price and price difference. |
+
+Select option 4 to return to the main menu.
+
+Sale prices and weekly rental prices are compared separately because they use different units.
+
+US-02 requires valid floor-area measurements (`area_sqm`) in `Data/processed_properties.csv`. Results will only be available for records containing valid price and area values.
+
+The Analytics features are accessed through `src/analytics/analytics_menu.py`.
+
+Run the Analytics tests with:
+
+```bash
+python -m pytest tests/analytics -v
+```
 
 ## Test
 
@@ -99,25 +125,12 @@ Run these in the terminal from the project folder. To use the PyCharm test runne
 the `269041622/test` folder and choose **Run**.
 
 ```
-# Data Collection unit tests
-python -m unittest discover -s tests -v
-
-# Data Collection Pynguin white-box & black-box tests
-python -m pytest tests/white_box
-python -m pytest tests/black_box_random
-
 # Every test in the project
 python -m pytest
 
 # Properties tests with statement and branch coverage
 python -m pytest 269041622/test --cov=src/properties --cov-branch --cov-report=term-missing
 ```
-
-| Folder in `tests/` (Data Collection) | Technique |
-|---|---|
-| `tests/` (`test_*.py`) | Unit & integration tests (`unittest`) |
-| `tests/white_box/` | White-box tests generated with Pynguin (`DYNAMOSA`) |
-| `tests/black_box_random/` | Black-box tests generated with Pynguin (`RANDOM`) |
 
 | Folder in `269041622/test/` | Technique |
 |---|---|

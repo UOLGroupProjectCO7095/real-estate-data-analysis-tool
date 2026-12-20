@@ -1,0 +1,48 @@
+
+"""Central menu for all property analytics user stories."""
+
+from src.analytics.average_price import run_average_price_analysis
+from src.analytics.price_per_sqm import run_price_per_sqm_analysis
+from src.analytics.property_comparison import run_property_comparison
+
+
+ANALYTICS_FEATURES = {
+    "1": ("Average Property Prices (US-01)", "run_average_price_analysis"),
+    "2": ("Price per Square Metre (US-02)", "run_price_per_sqm_analysis"),
+    "3": ("Property Price Comparison (US-03)", "run_property_comparison"),
+}
+
+
+def handle_analytics_menu():
+    """Display and run available analytics features."""
+
+    while True:
+        print("\n" + "=" * 70)
+        print("                 PROPERTY ANALYTICS")
+        print("=" * 70)
+
+        for option, (name, _) in ANALYTICS_FEATURES.items():
+            print(f"  {option}. {name}")
+
+        exit_option = str(len(ANALYTICS_FEATURES) + 1)
+        print(f"  {exit_option}. Return to Main Menu")
+        print("=" * 70)
+
+        choice = input("  Enter your choice: ").strip()
+
+        if choice == exit_option:
+            return
+
+        feature = ANALYTICS_FEATURES.get(choice)
+
+        if feature:
+            name, function_name = feature
+            function = globals()[function_name]
+
+            try:
+                function()
+            except (FileNotFoundError, OSError, ValueError) as error:
+                print(f"[!] Unable to run {name}: {error}")
+
+        else:
+            print("[!] Invalid selection.")

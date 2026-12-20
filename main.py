@@ -51,6 +51,7 @@ from src.data_cleaning import (
     validate_student_property_record,
 )
 from src.data_collection import fetch_raw_collected_data, generate_mock_collected_properties
+from src.analytics.analytics_menu import handle_analytics_menu
 from src.properties.property_menu import PROPERTY_HANDLERS, PROPERTY_MENU
 from src.property_search import generate_mock_member4_properties
 from src.user_stories.__main__ import run_pipeline as run_user_stories_pipeline
@@ -797,8 +798,12 @@ MAIN_MENU = """
    32. Manage Collection Schedule        (S3-US1: dates, times & auto-run)
    33. Manage Collection Errors          (S3-US2: log, inspect & retry)
    34. View Collection History           (S3-US3: records & totals)
+  
+  [6] PROPERTY ANALYTICS
   ----------------------------------------------------------
-   35. Exit
+  35. Open Property Analytics 
+  ----------------------------------------------------------
+   36. Exit
 ============================================================
 """
 
@@ -829,21 +834,22 @@ MENU_HANDLERS = {
     "32": handle_manage_collection_schedule,
     "33": handle_manage_collection_errors,
     "34": handle_view_collection_history,
+    "35": handle_analytics_menu,
 }
 
 
 def main() -> None:
     while True:
         print(MAIN_MENU, flush=True)
-        choice = input("  Enter your choice (1-35): ").strip()
-        if choice in ("35", "0"):
-            print("\nExiting Data Processing Module. Goodbye!")
+        choice = input("  Enter your choice (1-36): ").strip()
+        if choice in ("36", "0"):
+            print("\nExiting Real Estate Data Analysis Tool. Goodbye!")
             break
         handler = MENU_HANDLERS.get(choice)
         if handler:
             handler()
         else:
-            print("[!] Invalid option. Please select a number between 1 and 35.")
+            print("[!] Invalid option. Please select a number between 1 and 36.")
 
 
 if __name__ == "__main__":
