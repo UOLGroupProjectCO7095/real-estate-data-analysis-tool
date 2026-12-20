@@ -51,7 +51,7 @@ from src.data_cleaning import (
     validate_student_property_record,
 )
 from src.data_collection import fetch_raw_collected_data, generate_mock_collected_properties
-from src.analytics.average_price import run_average_price_analysis
+from src.analytics.analytics_menu import handle_analytics_menu
 from src.properties.property_menu import PROPERTY_HANDLERS, PROPERTY_MENU
 from src.property_search import generate_mock_member4_properties
 from src.user_stories.__main__ import run_pipeline as run_user_stories_pipeline
@@ -749,28 +749,6 @@ def handle_view_data_processing_summary_and_reports() -> None:
     if _prompt("\nAlso run the full 9-User-Story processing pipeline? (y/n) [default: n]: ", "n").lower() == "y":
         run_user_stories_pipeline(records)
     print("=" * 70)
-
-
-def handle_analytics_menu() -> None:
-    """Display the Analytics submenu and run available analytics features."""
-    while True:
-        print("\n" + "=" * 70)
-        print("                 PROPERTY ANALYTICS")
-        print("=" * 70)
-        print("  1. Calculate Average Property Prices (US-01)")
-        print("  2. Return to Main Menu")
-        print("=" * 70)
-
-        choice = input("  Enter your choice (1-2): ").strip()
-        if choice == "1":
-            try:
-                run_average_price_analysis()
-            except (FileNotFoundError, OSError, ValueError) as error:
-                print(f"[!] Unable to run average price analysis: {error}")
-        elif choice == "2":
-            return
-        else:
-            print("[!] Invalid selection. Please enter 1 or 2.")
 
 
 # ==============================================================================

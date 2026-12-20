@@ -7,7 +7,7 @@ CO7095 group project.
 |---|---|---|
 | Data Collection | 1 | `src/data_collection.py` |
 | Data Processing | 2 | `src/data_cleaning.py`, `src/user_stories/` |
-| Analytics | 3 | not merged yet |
+| Analytics | 3 | `src/analytics/` |
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
 
 ## Setup in PyCharm
@@ -98,16 +98,24 @@ python main.py history-show <history_id>
 
 The Analytics submenu is available from the main application using option 35.
 
-Select option 1 to calculate average property prices from `Data/processed_properties.csv`.
+| User Story | Menu Option | Module | Summary |
+|---|---|---|---|
+| US-01: Average Property Prices | 1 | `src/analytics/average_price.py` | Calculate and display average sale prices and rental prices separately, ignoring missing or invalid prices. |
+| US-02: Price per Square Metre | 2 | `src/analytics/price_per_sqm.py` | Calculate and display property prices per square metre for sales and rentals separately, using available floor-area measurements. |
+| US-03: Property Price Comparison | 3 | `src/analytics/property_comparison.py` | Compare two or more selected properties of the same listing type, displaying the highest price, lowest price and price difference. |
 
-Sale prices and weekly rental prices are calculated separately because they use different units.
+Select option 4 to return to the main menu.
 
-The Analytics module is implemented in `src/analytics/`.
+Sale prices and weekly rental prices are compared separately because they use different units.
+
+US-02 requires valid floor-area measurements (`area_sqm`) in `Data/processed_properties.csv`. Results will only be available for records containing valid price and area values.
+
+The Analytics features are accessed through `src/analytics/analytics_menu.py`.
 
 Run the Analytics tests with:
 
 ```bash
-python -m pytest tests/analytics
+python -m pytest tests/analytics -v
 ```
 
 ## Test
