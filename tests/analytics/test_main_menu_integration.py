@@ -3,8 +3,8 @@
 import main as application
 
 
-def test_main_menu_option_26_opens_analytics_menu():
-    assert application.MENU_HANDLERS["26"] is application.handle_analytics_menu
+def test_main_menu_option_35_opens_analytics_menu():
+    assert application.MENU_HANDLERS["35"] is application.handle_analytics_menu
 
 
 def test_analytics_menu_runs_us01_and_returns_to_main_menu(monkeypatch, capsys):

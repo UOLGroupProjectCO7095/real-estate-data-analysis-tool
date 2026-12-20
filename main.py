@@ -5,6 +5,19 @@ Interactive Text-Based Console Application (Data Processing Module).
 
 import csv
 import os
+import sys
+from src.cli import (
+    handle_view_collection_history,
+    handle_manage_collection_errors,
+    handle_manage_collection_schedule,
+    handle_extract_property_prices,
+    handle_extract_property_locations,
+    handle_extract_property_specifications,
+    handle_import_csv_data,
+    handle_manage_property_data_sources,
+    handle_run_automated_collection,
+    main as data_collection_cli,
+)
 import unittest
 from typing import Any, Dict, List
 
@@ -795,11 +808,24 @@ MAIN_MENU = """
   15. Run Automated Quality Tests        (36 US tests & coverage)
   16. View Overall Summary & Reports     (dashboard & pipeline)
 """ + PROPERTY_MENU + """
-  [5] PROPERTY ANALYTICS
+  ----------------------------------------------------------  
+  [5] DATA COLLECTION MODULE (SPRINT 01 US1-3, SPRINT 02 US1-3 & SPRINT 03 US1-3)
   ----------------------------------------------------------
-  26. Open Property Analytics             (US-01)
+   26. Manage Property Data Sources      (US1: add/list/update/remove)
+   27. Import Property Data from CSV     (US2: upload & validate CSV)
+   28. Run Automated Data Collection     (US3: extract, dedup & report)
+   29. Extract Property Prices           (S2-US1: extract & store prices)
+   30. Extract Property Locations        (S2-US2: city, area & postcode)
+   31. Extract Property Specs            (S2-US3: beds, baths & type)
+   32. Manage Collection Schedule        (S3-US1: dates, times & auto-run)
+   33. Manage Collection Errors          (S3-US2: log, inspect & retry)
+   34. View Collection History           (S3-US3: records & totals)
+  
+  [6] PROPERTY ANALYTICS
   ----------------------------------------------------------
-  27. Exit
+  35. Open Property Analytics 
+  ----------------------------------------------------------
+   36. Exit
 ============================================================
 """
 
@@ -821,23 +847,34 @@ MENU_HANDLERS = {
     "15": handle_run_data_processing_test_suites,
     "16": handle_view_data_processing_summary_and_reports,
     **PROPERTY_HANDLERS,
-    "26": handle_analytics_menu,
+    "26": handle_manage_property_data_sources,
+    "27": handle_import_csv_data,
+    "28": handle_run_automated_collection,
+    "29": handle_extract_property_prices,
+    "30": handle_extract_property_locations,
+    "31": handle_extract_property_specifications,
+    "32": handle_manage_collection_schedule,
+    "33": handle_manage_collection_errors,
+    "34": handle_view_collection_history,
+    "35": handle_analytics_menu,
 }
 
 
 def main() -> None:
     while True:
         print(MAIN_MENU, flush=True)
-        choice = input("  Enter your choice (1-27): ").strip()
-        if choice in ("27", "0"):
+        choice = input("  Enter your choice (1-36): ").strip()
+        if choice in ("36", "0"):
             print("\nExiting Real Estate Data Analysis Tool. Goodbye!")
             break
         handler = MENU_HANDLERS.get(choice)
         if handler:
             handler()
         else:
-            print("[!] Invalid option. Please select a number between 1 and 27.")
+            print("[!] Invalid option. Please select a number between 1 and 36.")
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        sys.exit(data_collection_cli())
     main()

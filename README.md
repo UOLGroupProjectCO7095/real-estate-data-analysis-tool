@@ -31,20 +31,9 @@ python main.py
 ```
 
 Options 1 to 16 are the Data Processing features. Options 17 to 25 are the Properties features.
-Option 26 opens the Analytics submenu (US-01 currently available). Option 27 (or 0) exits.
-
-## Analytics module
-
-The Analytics submenu is available from the main application using option 26.
-Select option 1 to calculate average property prices from `Data/processed_properties.csv`.
-Sale prices and weekly rental prices are calculated separately because they use different units.
-The Analytics module is implemented in `src/analytics/`.
-
-Run the Analytics tests with:
-
-```
-python -m pytest tests/analytics
-```
+Options 26 to 34 are the Data Collection features. 
+Option 35 opens the Analytics submenu 
+Option 36 (or 0) exits.
 
 ## Properties module
 
@@ -63,6 +52,63 @@ python -m pytest tests/analytics
 Records are kept in `Data/properties.csv` (comma-separated). Options 17, 19 and 20 change this file.
 Its `price` column holds both weekly rents and sale prices, so option 25 reports a rent and a sale
 price as "not comparable".
+
+## Data Collection module (Sprints 01–03, 9 User Stories)
+
+| Sprint & User Story | Menu | Module | Summary |
+|---|---|---|---|
+| Sprint 01 - US1: Property Data Source Management | 26 | `src/data_sources.py` | Add, list, filter, update, and remove property data sources (`Data/data_sources.json`) |
+| Sprint 01 - US2: CSV Data Importing | 27 | `src/csv_importer.py` | Upload `.csv` files, validate the 7 required property columns, store records in `Data/properties.csv`, and report errors |
+| Sprint 01 - US3: Automated Property Data Collection | 28 | `src/data_collection.py` | Extract property records from active/reliable sources (CSV/JSON/HTML), deduplicate against `Data/properties.csv`, and generate reports |
+| Sprint 02 - US1: Property Price Extraction | 29 | `src/price_extractor.py` | Identify price fields/text, extract clean numeric prices, store with matching records, and report missing/invalid prices |
+| Sprint 02 - US2: Property Location Extraction | 30 | `src/location_extractor.py` | Identify location details, extract `city`, `area`, and `postcode`, store with matching records, and identify missing locations |
+| Sprint 02 - US3: Property Specification Extraction | 31 | `src/specification_extractor.py` | Identify property specifications, extract `bedrooms`, `bathrooms`, and `property_type`, store with matching records, and report missing details |
+| Sprint 03 - US1: Collection Scheduling | 32 | `src/collection_scheduler.py` | Set schedules (`once`, `daily`, `weekly`, `monthly`) with dates and times, run due collections, and display next scheduled run (`Data/collection_schedules.json`) |
+| Sprint 03 - US2: Collection Error Handling | 33 | `src/collection_error_handler.py` | Detect and categorize collection failures, display clear error messages, record details (`Data/collection_errors.json`), and retry failed tasks |
+| Sprint 03 - US3: Collection History Tracking | 34 | `src/collection_history.py` | Record collection activities (`automated_collection`, `csv_import`, `scheduled_collection`, `error_retry`) with dates, times, and property counts (`Data/collection_history.json`), and view past records |
+
+### Data Collection CLI commands
+
+```powershell
+# Sprint 01: Data Sources, CSV Import & Automated Collection
+python main.py add --name "City MLS API" --type api --location "https://api.example.com/properties" --reliability 0.95
+python main.py list
+python main.py show "City MLS API"
+python main.py update "City MLS API" --reliability 0.98 --description "Primary MLS feed"
+python main.py remove "City MLS API"
+python main.py import-csv path/to/properties_upload.csv
+python main.py collect --min-reliability 0.8
+
+# Sprint 02: Price, Location & Specification Extraction
+python main.py extract-prices
+python main.py extract-locations
+python main.py extract-specs
+
+# Sprint 03: Scheduling, Error Handling & History Tracking
+python main.py schedule-set --name "Morning Sync" --frequency daily --time "08:30" --start-date "2026-12-19"
+python main.py schedule-next
+python main.py schedule-run
+python main.py errors-list
+python main.py errors-retry --all
+python main.py history-list
+python main.py history-show <history_id>
+```
+
+## Analytics module
+
+The Analytics submenu is available from the main application using option 35.
+
+Select option 1 to calculate average property prices from `Data/processed_properties.csv`.
+
+Sale prices and weekly rental prices are calculated separately because they use different units.
+
+The Analytics module is implemented in `src/analytics/`.
+
+Run the Analytics tests with:
+
+```bash
+python -m pytest tests/analytics
+```
 
 ## Test
 
