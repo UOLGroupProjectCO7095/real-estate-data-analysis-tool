@@ -56,8 +56,14 @@ def parse_numerical_price(value: Any) -> Optional[float]:
     if stripped.lower() in MISSING_TOKENS:
         return None
 
-    cleaned = re.sub(r"[£$€,\s]", "", stripped).lower()
-    cleaned = re.sub(r"(pw|pcm|perweek|permonth)$", "", cleaned)
+    cleaned = stripped.lower()
+    cleaned = re.sub(r"^(?:gbp|usd|eur)\s*", "", cleaned)
+    cleaned = re.sub(r"[£$€,\s]", "", cleaned)
+    cleaned = re.sub(
+        r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$",
+        "",
+        cleaned,
+    )
     multiplier = 1.0
     if cleaned.endswith("k"):
         multiplier, cleaned = 1_000.0, cleaned[:-1]

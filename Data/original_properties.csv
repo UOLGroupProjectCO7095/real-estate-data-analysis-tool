@@ -1,47 +1,48 @@
-source_ref_id,property_id,property_type,location,price,bedrooms,bathrooms,listing_url
-ORIG-0001,PROP1001,apartment,London Central,450000,2,1.5,https://www.rightmove.co.uk/property-to-rent/London.html
-ORIG-0002,PROP1002,house,Manchester South,320000,3,2,https://www.rightmove.co.uk/property-to-rent/Manchester.html
-ORIG-0003,PROP1003,condo,Birmingham City,210000,1,1,https://www.rightmove.co.uk/property-to-rent/Birmingham.html
-ORIG-0004,PROP1004,villa,Surrey Green,850000,5,4,https://www.rightmove.co.uk/property-to-rent/Surrey.html
-ORIG-0005,PROP1005,studio,Bristol Centre,160000,0,1,https://www.rightmove.co.uk/property-to-rent/Bristol.html
-ORIG-0006,PROP1006,townhouse,Leeds West,220000,2,1,https://www.rightmove.co.uk/property-to-rent/Leeds.html
-ORIG-0007,PROP1007,house,Edinburgh Old Town,480000,4,3,https://www.rightmove.co.uk/property-to-rent/Edinburgh.html
-ORIG-0008,PROP1008,house,Glasgow East,195000,3,2,https://www.rightmove.co.uk/property-to-rent/Glasgow.html
-ORIG-0009,PROP1009,apartment,Cardiff Bay,300000,2,1,https://www.rightmove.co.uk/property-to-rent/Cardiff.html
-ORIG-0010,PROP1010,duplex,Liverpool Dock,275000,2,2,https://www.rightmove.co.uk/property-to-rent/Liverpool.html
-ORIG-0011,PROP1011,land,York Countryside,150000,0,0,https://www.rightmove.co.uk/property-to-rent/York.html
-ORIG-0012,PROP1012,apartment,Newcastle Centre,180000,1,1,https://www.rightmove.co.uk/property-to-rent/Newcastle-Upon-Tyne.html
-ORIG-0013,PROP_2005064014733,ensuite,Leicester LE1,115,1,1,https://amberstudent.com/places/pennine-house-leicester-2005064014733
-ORIG-0014,PROP_2106166153995,ensuite,Leicester LE1,114,1,1,https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995
-ORIG-0015,PROP_1809051412099,studio,Leicester LE2,145,1,1,https://amberstudent.com/places/the-summit-leicester-1809051412099
-ORIG-0016,PROP_2103176973356,ensuite,Leicester LE2,125,1,1,https://amberstudent.com/places/queens-court-leicester-2103176973356
-ORIG-0017,PROP_1809051480931,ensuite,Leicester LE2,105,1,1,https://amberstudent.com/places/ben-russell-court-leicester-1809051480931
-ORIG-0018,PROP_1809053229645,studio,Leicester LE3,159,1,1,https://amberstudent.com/places/code-students-leicester-1809053229645
-ORIG-0019,PROP_1809059521741,ensuite,Leicester LE3,129,1,1,https://amberstudent.com/places/merlin-heights-leicester-1809059521741
-ORIG-0020,PROP_AMBER_MCR_01,ensuite,Manchester M13,160,1,1,https://amberstudent.com/places/search/manchester-1811053420456
-ORIG-0021,PROP_AMBER_LDN_01,studio,London WC1,240,1,1,https://amberstudent.com/places/search/london-1811051515281
-ORIG-0022,PROP_AMBER_BRM_01,ensuite,Birmingham B1,135,1,1,https://amberstudent.com/places/search/birmingham-1811052601728
-ORIG-0023,PROP_AMBER_LDS_01,studio,Leeds LS6,140,1,1,https://amberstudent.com/places/search/leeds-1811055811329
-ORIG-0024,PROP_AMBER_LEI_01,ensuite,Leicester City Centre (LE1),115.0,1,1.0,https://amberstudent.com/places/search/leicester-1811058253133
-ORIG-0025,PROP_ZOOPLA_LDN_01,apartment,London Central,520000,2,2,https://www.zoopla.co.uk/to-rent/property/london/
-ORIG-0026,PROP_ZOOPLA_MCR_01,apartment,Manchester Central,280000,2,1,https://www.zoopla.co.uk/to-rent/property/manchester/
-ORIG-0027,PROP_ZOOPLA_LEI_01,house,Leicester Clarendon Park,260000,3,2,https://www.zoopla.co.uk/to-rent/property/leicester/
-ORIG-0028,PROP_ZOOPLA_BRS_01,flat,Bristol City Centre,310000,2,1,https://www.zoopla.co.uk/to-rent/property/bristol/
-ORIG-0029,PROP_OPENRENT_LDN_01,apartment,London Central,350000,1,1,https://www.openrent.co.uk/properties-to-rent/london
-ORIG-0030,PROP_OPENRENT_LEI_01,house,Leicester West End,190000,3,1,https://www.openrent.co.uk/properties-to-rent/leicester
-ORIG-0031,MOCK_COLLECT_76313,townhouse,Manchester Central,449000,5,4,https://www.rightmove.co.uk/property-to-rent/Manchester.html
-ORIG-0032,MOCK_COLLECT_86268,condo,Leicester Central,815000,5,4,https://amberstudent.com/places/search/leicester-1811058253133
-ORIG-0033,MOCK_COLLECT_30850,ensuite,Birmingham Central,126,1,1,https://www.rightmove.co.uk/property-to-rent/Birmingham.html
-ORIG-0034,MOCK_COLLECT_52649,studio,Leicester Central,519000,0,1,https://amberstudent.com/places/search/leicester-1811058253133
-ORIG-0035,MOCK_PROP_M4_24081,villa,Leicester High Street,396000.0,3.0,2.0,https://amberstudent.com/places/search/leicester-1811058253133
-ORIG-0036,MOCK_PROP_M4_82854,duplex,London High Street,518000.0,1.0,1.0,https://www.zoopla.co.uk/to-rent/property/london/
-ORIG-0037,MOCK_PROP_M4_65680,ensuite,Leicester High Street,117.0,4.0,3.0,https://amberstudent.com/places/search/leicester-1811058253133
-ORIG-0038,MOCK_PROP_M4_84807,house,Cardiff High Street,343000.0,1.0,1.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html
-ORIG-0039,MOCK_COLLECT_19334,apartment,Leeds Central,556000,5,4,https://amberstudent.com/places/search/leeds-1811055811329
-ORIG-0040,MOCK_COLLECT_40368,ensuite,Leeds Central,114,1,1,https://amberstudent.com/places/search/leeds-1811055811329
-ORIG-0041,MOCK_COLLECT_11663,ensuite,Manchester Central,126,2,1,https://www.rightmove.co.uk/property-to-rent/Manchester.html
-ORIG-0042,MOCK_COLLECT_68770,apartment,Leicester Central,627000,5,4,https://amberstudent.com/places/search/leicester-1811058253133
-ORIG-0043,MOCK_PROP_M4_92041,ensuite,London High Street,189.0,1.0,1.0,https://www.zoopla.co.uk/to-rent/property/london/
-ORIG-0044,MOCK_PROP_M4_83836,apartment,Cardiff High Street,752000.0,4.0,3.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html
-ORIG-0045,MOCK_PROP_M4_70118,ensuite,Oxford High Street,161.0,2.0,1.0,https://www.rightmove.co.uk/property-to-rent/Oxford.html
-ORIG-0046,MOCK_PROP_M4_58060,ensuite,Manchester High Street,218.0,4.0,3.0,https://www.zoopla.co.uk/to-rent/property/manchester/
+source_ref_id,property_id,property_type,location,price,bedrooms,bathrooms,listing_url,area_sqm,floor_area
+ORIG-0001,PROP1001,apartment,London Central,450000,2,1.5,https://www.rightmove.co.uk/property-to-rent/London.html,72.0,72.0
+ORIG-0002,PROP1002,house,Manchester South,320000,3,2,https://www.rightmove.co.uk/property-to-rent/Manchester.html,110.0,110.0
+ORIG-0003,PROP1003,condo,Birmingham City,210000,1,1,https://www.rightmove.co.uk/property-to-rent/Birmingham.html,52.0,52.0
+ORIG-0004,PROP1004,villa,Surrey Green,850000,5,4,https://www.rightmove.co.uk/property-to-rent/Surrey.html,260.0,260.0
+ORIG-0005,PROP1005,studio,Bristol Centre,160000,0,1,https://www.rightmove.co.uk/property-to-rent/Bristol.html,34.0,34.0
+ORIG-0006,PROP1006,townhouse,Leeds West,220000,2,1,https://www.rightmove.co.uk/property-to-rent/Leeds.html,84.0,84.0
+ORIG-0007,PROP1007,house,Edinburgh Old Town,480000,4,3,https://www.rightmove.co.uk/property-to-rent/Edinburgh.html,155.0,155.0
+ORIG-0008,PROP1008,house,Glasgow East,195000,3,2,https://www.rightmove.co.uk/property-to-rent/Glasgow.html,102.0,102.0
+ORIG-0009,PROP1009,apartment,Cardiff Bay,300000,2,1,https://www.rightmove.co.uk/property-to-rent/Cardiff.html,68.0,68.0
+ORIG-0010,PROP1010,duplex,Liverpool Dock,275000,2,2,https://www.rightmove.co.uk/property-to-rent/Liverpool.html,88.0,88.0
+ORIG-0011,PROP1011,land,York Countryside,150000,0,0,https://www.rightmove.co.uk/property-to-rent/York.html,500.0,500.0
+ORIG-0012,PROP1012,apartment,Newcastle Centre,180000,1,1,https://www.rightmove.co.uk/property-to-rent/Newcastle-Upon-Tyne.html,48.0,48.0
+ORIG-0013,PROP_2005064014733,ensuite,Leicester LE1,115,1,1,https://amberstudent.com/places/pennine-house-leicester-2005064014733,15.0,15.0
+ORIG-0014,PROP_2106166153995,ensuite,Leicester LE1,114,1,1,https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995,14.5,14.5
+ORIG-0015,PROP_1809051412099,studio,Leicester LE2,145,1,1,https://amberstudent.com/places/the-summit-leicester-1809051412099,22.0,22.0
+ORIG-0016,PROP_2103176973356,ensuite,Leicester LE2,125,1,1,https://amberstudent.com/places/queens-court-leicester-2103176973356,16.0,16.0
+ORIG-0017,PROP_1809051480931,ensuite,Leicester LE2,105,1,1,https://amberstudent.com/places/ben-russell-court-leicester-1809051480931,13.5,13.5
+ORIG-0018,PROP_1809053229645,studio,Leicester LE3,159,1,1,https://amberstudent.com/places/code-students-leicester-1809053229645,24.0,24.0
+ORIG-0019,PROP_1809059521741,ensuite,Leicester LE3,129,1,1,https://amberstudent.com/places/merlin-heights-leicester-1809059521741,16.5,16.5
+ORIG-0020,PROP_AMBER_MCR_01,ensuite,Manchester M13,160,1,1,https://amberstudent.com/places/search/manchester-1811053420456,16.0,16.0
+ORIG-0021,PROP_AMBER_LDN_01,studio,London WC1,240,1,1,https://amberstudent.com/places/search/london-1811051515281,21.0,21.0
+ORIG-0022,PROP_AMBER_BRM_01,ensuite,Birmingham B1,135,1,1,https://amberstudent.com/places/search/birmingham-1811052601728,15.5,15.5
+ORIG-0023,PROP_AMBER_LDS_01,studio,Leeds LS6,140,1,1,https://amberstudent.com/places/search/leeds-1811055811329,23.0,23.0
+ORIG-0024,PROP_AMBER_LEI_01,ensuite,Leicester City Centre (LE1),115.0,1,1.0,https://amberstudent.com/places/search/leicester-1811058253133,15.0,15.0
+ORIG-0025,PROP_ZOOPLA_LDN_01,apartment,London Central,520000,2,2,https://www.zoopla.co.uk/to-rent/property/london/,78.0,78.0
+ORIG-0026,PROP_ZOOPLA_MCR_01,apartment,Manchester Central,280000,2,1,https://www.zoopla.co.uk/to-rent/property/manchester/,70.0,70.0
+ORIG-0027,PROP_ZOOPLA_LEI_01,house,Leicester Clarendon Park,260000,3,2,https://www.zoopla.co.uk/to-rent/property/leicester/,108.0,108.0
+ORIG-0028,PROP_ZOOPLA_BRS_01,flat,Bristol City Centre,310000,2,1,https://www.zoopla.co.uk/to-rent/property/bristol/,69.0,69.0
+ORIG-0029,PROP_OPENRENT_LDN_01,apartment,London Central,350000,1,1,https://www.openrent.co.uk/properties-to-rent/london,50.0,50.0
+ORIG-0030,PROP_OPENRENT_LEI_01,house,Leicester West End,190000,3,1,https://www.openrent.co.uk/properties-to-rent/leicester,96.0,96.0
+ORIG-0031,MOCK_COLLECT_76313,townhouse,Manchester Central,449000,5,4,https://www.rightmove.co.uk/property-to-rent/Manchester.html,185.0,185.0
+ORIG-0032,MOCK_COLLECT_86268,condo,Leicester Central,815000,5,4,https://amberstudent.com/places/search/leicester-1811058253133,195.0,195.0
+ORIG-0033,MOCK_COLLECT_30850,ensuite,Birmingham Central,126,1,1,https://www.rightmove.co.uk/property-to-rent/Birmingham.html,15.0,15.0
+ORIG-0034,MOCK_COLLECT_52649,studio,Leicester Central,519000,0,1,https://amberstudent.com/places/search/leicester-1811058253133,42.0,42.0
+ORIG-0035,MOCK_PROP_M4_24081,villa,Leicester High Street,396000.0,3.0,2.0,https://amberstudent.com/places/search/leicester-1811058253133,145.0,145.0
+ORIG-0036,MOCK_PROP_M4_82854,duplex,London High Street,518000.0,1.0,1.0,https://www.zoopla.co.uk/to-rent/property/london/,65.0,65.0
+ORIG-0037,MOCK_PROP_M4_65680,ensuite,Leicester High Street,117.0,4.0,3.0,https://amberstudent.com/places/search/leicester-1811058253133,18.0,18.0
+ORIG-0038,MOCK_PROP_M4_84807,house,Cardiff High Street,343000.0,1.0,1.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html,62.0,62.0
+ORIG-0039,MOCK_COLLECT_19334,apartment,Leeds Central,556000,5,4,https://amberstudent.com/places/search/leeds-1811055811329,165.0,165.0
+ORIG-0040,MOCK_COLLECT_40368,ensuite,Leeds Central,114,1,1,https://amberstudent.com/places/search/leeds-1811055811329,14.5,14.5
+ORIG-0041,MOCK_COLLECT_11663,ensuite,Manchester Central,126,2,1,https://www.rightmove.co.uk/property-to-rent/Manchester.html,26.0,26.0
+ORIG-0042,MOCK_COLLECT_68770,apartment,Leicester Central,627000,5,4,https://amberstudent.com/places/search/leicester-1811058253133,172.0,172.0
+ORIG-0043,MOCK_PROP_M4_92041,ensuite,London High Street,189.0,1.0,1.0,https://www.zoopla.co.uk/to-rent/property/london/,16.5,16.5
+ORIG-0044,MOCK_PROP_M4_83836,apartment,Cardiff High Street,752000.0,4.0,3.0,https://www.rightmove.co.uk/property-to-rent/Cardiff.html,148.0,148.0
+ORIG-0045,MOCK_PROP_M4_70118,ensuite,Oxford High Street,161.0,2.0,1.0,https://www.rightmove.co.uk/property-to-rent/Oxford.html,25.0,25.0
+ORIG-0046,MOCK_PROP_M4_58060,ensuite,Manchester High Street,218.0,4.0,3.0,https://www.zoopla.co.uk/to-rent/property/manchester/,32.0,32.0
+ORIG-0047,PROP_145678901,apartment,City Centre,145,1,1,https://www.rightmove.co.uk/properties/145678901,,

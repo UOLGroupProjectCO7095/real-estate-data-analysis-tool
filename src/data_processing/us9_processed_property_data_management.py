@@ -15,13 +15,24 @@ import os
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple, Union
 
-from .common import DATA_DIR, DEFAULT_DATA_FILE, OUTPUT_FILE, REQUIRED_FIELDS, load_properties, save_properties
+from .common import (
+    DATA_DIR,
+    DEFAULT_DATA_FILE,
+    OPTIONAL_FIELDS,
+    OUTPUT_FILE,
+    REQUIRED_FIELDS,
+    load_properties,
+    save_properties,
+)
 from .us1_property_record_validation import validate_record
 from .us4_property_data_cleaning import clean_record
 from .us5_data_format_standardisation import standardise_record
+from .us6_property_category_classification import classify_property
+from .us8_property_location_standardisation import standardise_location_record
 
 DEFAULT_ORIGINAL_FILE = os.path.join(DATA_DIR, "original_properties.csv")
 DEFAULT_PROCESSED_FILE = OUTPUT_FILE
+CLASSIFICATION_FIELDS = ["category", "listing_type", "price_band", "size_band"]
 
 STATUS_COLLECTED = "collected"
 STATUS_CLEANED = "cleaned"
@@ -86,19 +97,20 @@ def track_processing_status(records: List[Dict[str, Any]]) -> List[Dict[str, Any
         stages = [STATUS_COLLECTED]
 
         standardised, _ = standardise_record(orig_copy)
-        cleaned = clean_record(standardised)
+        loc_standardised = standardise_location_record(standardised)
+        cleaned = clean_record(loc_standardised)
         # Preserve standardised format fields alongside cleaned numeric types
         for field in REQUIRED_FIELDS:
-            if cleaned.get(field) is None and standardised.get(field) is not None:
+            if cleaned.get(field) is None and loc_standardised.get(field) is not None:
                 # Keep None for invalid numbers identified by clean_record
                 if field not in ("price", "bedrooms", "bathrooms"):
-                    cleaned[field] = standardised[field]
+                    cleaned[field] = loc_standardised[field]
         if standardised.get("property_id"):
             cleaned["property_id"] = standardised["property_id"]
         if standardised.get("property_type"):
             cleaned["property_type"] = standardised["property_type"]
-        if standardised.get("location"):
-            cleaned["location"] = standardised["location"]
+        if loc_standardised.get("location"):
+            cleaned["location"] = loc_standardised["location"]
         if standardised.get("listing_url"):
             cleaned["listing_url"] = standardised["listing_url"]
         stages.append(STATUS_CLEANED)
@@ -106,7 +118,7 @@ def track_processing_status(records: List[Dict[str, Any]]) -> List[Dict[str, Any
         validation = validate_record(cleaned)
         if validation["is_valid"]:
             stages.extend([STATUS_VALIDATED, STATUS_PROCESSED])
-            processed_rec = copy.deepcopy(cleaned)
+            processed_rec = classify_property(cleaned)
             processed_rec["source_ref_id"] = ref_id
             processed_rec["processing_status"] = STATUS_PROCESSED
             tracked.append({
@@ -195,7 +207,11 @@ def save_processed_records(
         for entry in tracked
         if entry.get("status") == STATUS_PROCESSED and entry.get("processed_record") is not None
     ]
-    fields = list(REQUIRED_FIELDS) + ["source_ref_id", "processing_status"]
+    optional_cols = [
+        f for f in OPTIONAL_FIELDS
+        if any(f in rec for rec in valid_processed)
+    ]
+    fields = list(REQUIRED_FIELDS) + optional_cols + CLASSIFICATION_FIELDS + ["source_ref_id", "processing_status"]
     saved_path = save_properties(valid_processed, target, fields=fields)
     return saved_path, valid_processed
 

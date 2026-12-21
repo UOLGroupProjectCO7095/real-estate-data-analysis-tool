@@ -12,7 +12,7 @@ Covers all 6 Acceptance Criteria:
 import copy
 import unittest
 
-from src.user_stories.us8_property_location_standardisation import (
+from src.data_processing.us8_property_location_standardisation import (
     display_standardised_locations,
     generate_location_standardisation_report,
     identify_incomplete_or_inconsistent_locations,
@@ -62,9 +62,13 @@ class TestUS8PropertyLocationStandardisation(unittest.TestCase):
         self.assertEqual(result["standardised_postcode"], "LE1 7RH")
         self.assertEqual(result["location"], "12 Dover Street, Leicester LE1 7RH")
 
-        batch = standardise_location_records([{"property_id": "P2", "location": "  manchester m13 "}])
+        batch = standardise_location_records([
+            {"property_id": "P2", "location": "  manchester m13 "},
+            {"property_id": "P3", "city": "cambridge", "area": "central", "postcode": "cb2"},
+        ])
         self.assertEqual(batch[0]["standardised_city"], "Manchester")
         self.assertEqual(batch[0]["standardised_postcode"], "M13")
+        self.assertEqual(batch[1]["location"], "Central, Cambridge CB2")
 
     def test_identify_incomplete_or_inconsistent_locations(self):
         records = [

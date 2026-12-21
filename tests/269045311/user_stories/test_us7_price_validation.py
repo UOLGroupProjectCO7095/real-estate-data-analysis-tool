@@ -12,7 +12,7 @@ Covers all 6 Acceptance Criteria:
 import copy
 import unittest
 
-from src.user_stories.us7_property_price_validation import (
+from src.data_processing.us7_property_price_validation import (
     MAX_VALID_PRICE,
     MIN_VALID_PRICE,
     filter_valid_price_records,

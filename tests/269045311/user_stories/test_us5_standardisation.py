@@ -12,10 +12,11 @@ import os
 import tempfile
 import unittest
 
-from src.user_stories.common import load_properties
-from src.user_stories.us5_data_format_standardisation import (
+from src.data_processing.common import load_properties
+from src.data_processing.us5_data_format_standardisation import (
     generate_standardisation_report,
     identify_format_differences,
+    standardise_area,
     standardise_date,
     standardise_location,
     standardise_price,
@@ -61,6 +62,8 @@ class TestUS5AC2StandardisePricesAndNumbers(unittest.TestCase):
         self.assertEqual(standardise_room_count("2 bed", "bedrooms"), 2)
         self.assertEqual(standardise_room_count("two", "bedrooms"), 2)
         self.assertEqual(standardise_room_count("1.5", "bathrooms"), 1.5)
+        self.assertEqual(standardise_area("72 sqm"), 72.0)
+        self.assertEqual(standardise_area("1000 sq ft"), 92.9)
 
 
 class TestUS5AC3ConsistentDatesAndLocations(unittest.TestCase):

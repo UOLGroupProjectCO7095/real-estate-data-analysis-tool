@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.user_stories.us3_missing_data_identification import (
+from src.data_processing.us3_missing_data_identification import (
     completeness_percentage,
     find_missing_fields,
     generate_missing_data_report,

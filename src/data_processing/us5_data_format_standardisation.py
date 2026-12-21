@@ -6,6 +6,7 @@ format (IDs, types, locations, prices, room counts, URLs and dates).
 """
 
 import copy
+import math
 import os
 import re
 from datetime import datetime
@@ -15,27 +16,46 @@ from urllib.parse import urlsplit, urlunsplit
 from .common import DATA_DIR, save_properties
 
 DEFAULT_STANDARDISED_FILE = os.path.join(DATA_DIR, "standardised_properties.csv")
+SQFT_TO_SQM = 0.09290304
 
 PROPERTY_TYPE_SYNONYMS: Dict[str, str] = {
     "flat": "apartment",
+    "flats": "apartment",
     "apt": "apartment",
     "apartments": "apartment",
+    "1b": "apartment",
+    "1 bed": "apartment",
     "en-suite": "ensuite",
     "en suite": "ensuite",
     "en_suite": "ensuite",
     "non ensuite": "non-ensuite",
     "non-en-suite": "non-ensuite",
+    "non_ensuite": "non-ensuite",
+    "shared room": "shared-room",
+    "shared_room": "shared-room",
     "semi detached": "semi-detached",
     "semi_detached": "semi-detached",
     "semidetached": "semi-detached",
+    "semi-detached house": "semi-detached",
+    "detached house": "detached",
     "town house": "townhouse",
     "town-house": "townhouse",
     "terrace": "terraced",
     "terraced house": "terraced",
+    "bungalow house": "bungalow",
+    "cottage house": "cottage",
+    "penthouse apartment": "penthouse",
     "condominium": "condo",
     "studio flat": "studio",
     "studio apartment": "studio",
     "plot": "land",
+    "land plot": "land",
+    "building plot": "land",
+    "commercial office": "office",
+    "retail unit": "retail",
+    "shop unit": "shop",
+    "warehouse unit": "warehouse",
+    "industrial unit": "industrial",
 }
 
 NUMBER_WORDS: Dict[str, int] = {
@@ -82,16 +102,43 @@ def standardise_price(value: Any) -> Optional[float]:
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return round(float(value), 2)
-    text = re.sub(r"[£$€,\s]", "", str(value)).lower()
-    text = re.sub(r"(pw|pcm|perweek|permonth)$", "", text)
+        num = float(value)
+        return round(num, 2) if math.isfinite(num) else None
+    text = str(value).strip().lower()
+    text = re.sub(r"^(?:gbp|usd|eur)\s*", "", text)
+    text = re.sub(r"[£$€,\s]", "", text)
+    text = re.sub(r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$", "", text)
     multiplier = 1.0
     if text.endswith("k"):
         multiplier, text = 1_000.0, text[:-1]
     elif text.endswith("m"):
         multiplier, text = 1_000_000.0, text[:-1]
     try:
-        return round(float(text) * multiplier, 2)
+        num = float(text) * multiplier
+        return round(num, 2) if math.isfinite(num) else None
+    except ValueError:
+        return None
+
+
+def standardise_area(value: Any) -> Optional[float]:
+    """Standardise floor-area measurements (area_sqm / floor_area) into positive square metres."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        num = float(value)
+        return round(num, 2) if math.isfinite(num) and num > 0 else None
+    text = str(value).strip().lower().replace(",", "")
+    if not text:
+        return None
+    multiplier = 1.0
+    if re.search(r"(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", text):
+        multiplier = SQFT_TO_SQM
+        text = re.sub(r"\s*(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", "", text)
+    else:
+        text = re.sub(r"\s*(?:sq\.?\s*m\.?|sqm|m2|m²)$", "", text)
+    try:
+        num = float(text.strip()) * multiplier
+        return round(num, 2) if math.isfinite(num) and num > 0 else None
     except ValueError:
         return None
 
@@ -153,6 +200,8 @@ FIELD_STANDARDISERS = {
     "bedrooms": lambda v: standardise_room_count(v, "bedrooms"),
     "bathrooms": lambda v: standardise_room_count(v, "bathrooms"),
     "listing_url": standardise_url,
+    "area_sqm": standardise_area,
+    "floor_area": standardise_area,
     "listing_date": standardise_date,
     "updated_date": standardise_date,
 }

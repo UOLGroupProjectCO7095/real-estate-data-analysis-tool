@@ -5,6 +5,7 @@ Validates raw property records against the shared schema and splits a
 dataset into valid and invalid records, each with a list of reasons.
 """
 
+import math
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -14,6 +15,7 @@ from .common import (
     MAX_BEDROOMS,
     MAX_PRICE,
     MIN_PRICE,
+    OPTIONAL_FIELDS,
     REQUIRED_FIELDS,
 )
 
@@ -26,14 +28,16 @@ def _is_blank(value: Any) -> bool:
 
 
 def _to_number(value: Any) -> Optional[float]:
-    """Convert int/float/numeric string to float; return None if not numeric."""
+    """Convert int/float/numeric string to finite float; return None if not numeric."""
     if isinstance(value, bool) or value is None:
         return None
     if isinstance(value, (int, float)):
-        return float(value)
+        num = float(value)
+        return num if math.isfinite(num) else None
     if isinstance(value, str):
         try:
-            return float(value.strip())
+            num = float(value.strip())
+            return num if math.isfinite(num) else None
         except ValueError:
             return None
     return None
@@ -120,6 +124,18 @@ def validate_listing_url(url: Any) -> Optional[str]:
     return None
 
 
+def validate_area(value: Any, field: str = "area_sqm") -> Optional[str]:
+    """Validate optional floor-area measurement (area_sqm / floor_area) when provided."""
+    if _is_blank(value):
+        return None
+    number = _to_number(value)
+    if number is None:
+        return f"{field} must be numeric (got {value!r})"
+    if number <= 0:
+        return f"{field} must be greater than zero"
+    return None
+
+
 # --------------------------------------------------------------------------- AC4
 def validate_record(record: Any) -> Dict[str, Any]:
     """Validate a single record. Returns {property_id, is_valid, errors}."""
@@ -134,6 +150,7 @@ def validate_record(record: Any) -> Dict[str, Any]:
         validate_room_count(record.get("bedrooms"), "bedrooms"),
         validate_room_count(record.get("bathrooms"), "bathrooms"),
         validate_listing_url(record.get("listing_url")),
+        *(validate_area(record.get(f), f) for f in OPTIONAL_FIELDS if f in record),
     ]
     errors = [e for e in checks if e]
     return {

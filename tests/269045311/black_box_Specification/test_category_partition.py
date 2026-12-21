@@ -7,7 +7,7 @@ Author: Member 2 (Data Processing)
 """
 
 import unittest
-from src.data_cleaning import (
+from src.data_processing.data_cleaning import (
     validate_required_fields,
     validate_property_record,
     REQUIRED_PROPERTY_FIELDS,
@@ -125,7 +125,7 @@ class TestCategoryPartitionValidation(unittest.TestCase):
     # Category 4: Duplicate Types & Partitions (Ostrand & Balcer)
     # =========================================================================
     def test_category_duplicate_partitions(self):
-        from src.data_cleaning import check_duplicate_pair
+        from src.data_processing.data_cleaning import check_duplicate_pair
         base = self.valid_baseline.copy()
 
         # Partition 4.1: Exact ID Match
@@ -180,7 +180,7 @@ class TestCategoryPartitionValidation(unittest.TestCase):
     # Category 5: Duplicate Resolution Strategy Partitions
     # =========================================================================
     def test_category_duplicate_resolution_strategies(self):
-        from src.data_cleaning import handle_duplicates
+        from src.data_processing.data_cleaning import handle_duplicates
         batch = [
             self.valid_baseline.copy(),
             self.valid_baseline.copy(),
@@ -225,7 +225,7 @@ class TestCategoryPartitionValidation(unittest.TestCase):
     # Category 6: Property Record Comparison Partitions (Criterion 1)
     # =========================================================================
     def test_category_property_comparison_partitions(self):
-        from src.data_cleaning import compare_property_records
+        from src.data_processing.data_cleaning import compare_property_records
         base = self.valid_baseline.copy()
 
         # Partition 6.1: Identical Records

@@ -10,7 +10,7 @@ Covers all 4 Acceptance Criteria (no duplicates):
 import copy
 import unittest
 
-from src.user_stories.us6_property_category_classification import (
+from src.data_processing.us6_property_category_classification import (
     UNCLASSIFIED,
     category_summary,
     classify_category,
@@ -42,6 +42,7 @@ class TestUS6AC2ClassifyHousesFlatsApartments(unittest.TestCase):
         self.assertEqual(classify_category("flat"), "Residential")
         self.assertEqual(classify_category("apartment"), "Residential")
         self.assertEqual(classify_category("ensuite"), "Student Accommodation")
+        self.assertEqual(classify_category("En-Suite"), "Student Accommodation")
         self.assertEqual(classify_category("office"), "Commercial")
         self.assertEqual(classify_category("land"), "Land")
 

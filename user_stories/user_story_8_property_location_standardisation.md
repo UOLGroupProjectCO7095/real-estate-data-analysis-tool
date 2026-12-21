@@ -16,5 +16,6 @@
 | AC6 | The system should display the standardised property location information. | `display_standardised_locations()`, `generate_location_standardisation_report()` |
 
 ## Related Files
-- Implementation: `src/user_stories/us8_property_location_standardisation.py`
-- Tests: `tests/user_stories/test_us8_location_standardisation.py`
+- Input Source: `Data/properties.csv` (shared with Data Collection & Property Management, including extracted `city`/`area`/`postcode`)
+- Implementation: `src/data_processing/us8_property_location_standardisation.py`
+- Tests: `tests/269045311/user_stories/test_us8_location_standardisation.py`

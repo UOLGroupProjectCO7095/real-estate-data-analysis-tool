@@ -17,7 +17,7 @@ import os
 import re
 from pathlib import Path
 
-from src.user_stories.common import ALLOWED_PROPERTY_TYPES, RENT_SALE_THRESHOLD
+from src.data_processing.common import ALLOWED_PROPERTY_TYPES, RENT_SALE_THRESHOLD
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CSV_FILE = PROJECT_ROOT / "Data" / "properties.csv"

@@ -1,5 +1,5 @@
 """
-Run all test suites and measure statement and branch coverage for src/data_cleaning.py.
+Run all test suites and measure statement and branch coverage for src/data_processing/data_cleaning.py.
 """
 
 import os
@@ -8,7 +8,7 @@ import trace
 import unittest
 
 sys.path.insert(0, os.path.abspath("."))
-import src.data_cleaning as target_mod
+import src.data_processing.data_cleaning as target_mod
 
 def main():
     tracer = trace.Trace(count=1, trace=0)
@@ -18,7 +18,17 @@ def main():
     def execute_all_suites():
         importlib.reload(target_mod)
         loader = unittest.TestLoader()
-        suite = loader.discover("tests", pattern="test_*.py")
+        subdirs = [
+            "tests/269045311/user_stories",
+            "tests/269045311/black_box_Specification",
+            "tests/269045311/white_box",
+            "tests/269045311/black_box_random",
+            "tests/269045311/symbolic_execution",
+            "tests/269045311/concolic_testing",
+        ]
+        suite = unittest.TestSuite([
+            loader.discover(d, pattern="test_*.py") for d in subdirs if os.path.isdir(d)
+        ])
         runner = unittest.TextTestRunner(verbosity=2)
         return runner.run(suite)
 
@@ -69,7 +79,7 @@ def main():
     missing = set(code_lines) - covered_code
     cov_percent = (len(covered_code) / len(code_lines)) * 100
 
-    print(f"Target Module: src/data_cleaning.py")
+    print(f"Target Module: src/data_processing/data_cleaning.py")
     print(f"Total Executable Lines: {len(code_lines)}")
     print(f"Covered Lines: {len(covered_code)}")
     print(f"Missing Lines: {sorted(list(missing))}")

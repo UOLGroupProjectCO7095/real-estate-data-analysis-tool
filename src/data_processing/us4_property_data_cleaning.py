@@ -9,16 +9,18 @@ Acceptance Criteria:
 """
 
 import copy
+import math
 import os
 import re
 import statistics
 from typing import Any, Dict, List, Optional, Tuple
 
-from .common import DATA_DIR, MISSING_TOKENS, REQUIRED_FIELDS, save_properties
+from .common import DATA_DIR, MISSING_TOKENS, OPTIONAL_FIELDS, REQUIRED_FIELDS, SCHEMA_FIELDS, save_properties
 
 CRITICAL_FIELDS = ["property_id", "property_type", "location", "price", "listing_url"]
 IMPUTABLE_FIELDS = ["bedrooms", "bathrooms"]
 DEFAULT_CLEANED_FILE = os.path.join(DATA_DIR, "cleaned_properties.csv")
+SQFT_TO_SQM = 0.09290304
 
 # Characters stripped from general text fields (keeps letters, digits, spaces, hyphens, parentheses, commas, apostrophes)
 _UNWANTED_TEXT_CHARS = re.compile(r"[^\w\s\-(),'.]")
@@ -30,15 +32,43 @@ def parse_number(value: Any) -> Optional[float]:
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
-    text = re.sub(r"[£$€,\s]", "", str(value)).lower()
+        num = float(value)
+        return num if math.isfinite(num) else None
+    text = str(value).strip().lower()
+    text = re.sub(r"^(?:gbp|usd|eur)\s*", "", text)
+    text = re.sub(r"[£$€,\s]", "", text)
+    text = re.sub(r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$", "", text)
     multiplier = 1.0
     if text.endswith("k"):
         multiplier, text = 1_000.0, text[:-1]
     elif text.endswith("m"):
         multiplier, text = 1_000_000.0, text[:-1]
     try:
-        return float(text) * multiplier
+        num = float(text) * multiplier
+        return num if math.isfinite(num) else None
+    except ValueError:
+        return None
+
+
+def parse_area(value: Any) -> Optional[float]:
+    """Parse floor-area values such as 72.0, '72 sqm', '72 m²', '775 sq ft' into square metres."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        num = float(value)
+        return num if math.isfinite(num) else None
+    text = str(value).strip().lower().replace(",", "")
+    if not text or text in MISSING_TOKENS:
+        return None
+    multiplier = 1.0
+    if re.search(r"(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", text):
+        multiplier = SQFT_TO_SQM
+        text = re.sub(r"\s*(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", "", text)
+    else:
+        text = re.sub(r"\s*(?:sq\.?\s*m\.?|sqm|m2|m²)$", "", text)
+    try:
+        num = float(text.strip()) * multiplier
+        return num if math.isfinite(num) else None
     except ValueError:
         return None
 
@@ -54,7 +84,7 @@ def identify_incorrect_or_unnecessary_info(record: Dict[str, Any]) -> Dict[str, 
         }
     """
     incorrect: Dict[str, str] = {}
-    unnecessary: List[str] = [k for k in record if k not in REQUIRED_FIELDS]
+    unnecessary: List[str] = [k for k in record if k not in SCHEMA_FIELDS]
 
     for field in REQUIRED_FIELDS:
         val = record.get(field)
@@ -76,6 +106,19 @@ def identify_incorrect_or_unnecessary_info(record: Dict[str, Any]) -> Dict[str, 
             num = parse_number(val)
             if num is None or num < 0:
                 incorrect[field] = f"invalid bathrooms ({val!r})"
+
+    for field in OPTIONAL_FIELDS:
+        if field not in record:
+            continue
+        val = record.get(field)
+        if val is None or (isinstance(val, str) and val.strip() == ""):
+            continue
+        if isinstance(val, str) and val.strip().lower() in MISSING_TOKENS:
+            incorrect[field] = f"placeholder value ({val!r})"
+            continue
+        area_num = parse_area(val)
+        if area_num is None or area_num <= 0:
+            incorrect[field] = f"invalid {field} ({val!r})"
 
     return {
         "incorrect_fields": incorrect,
@@ -100,6 +143,9 @@ def remove_unwanted_spaces_and_characters(record: Dict[str, Any]) -> Dict[str, A
             # Strip currency symbols and commas; keep digits, dot, minus, k/m
             if text.lower() not in MISSING_TOKENS:
                 text = re.sub(r"[£$€,]", "", text).strip()
+        elif key in OPTIONAL_FIELDS:
+            if text.lower() not in MISSING_TOKENS:
+                text = text.replace(",", "").strip()
         elif key in ("property_id", "property_type", "location"):
             if text.lower() not in MISSING_TOKENS:
                 text = _UNWANTED_TEXT_CHARS.sub("", text)
@@ -111,11 +157,14 @@ def remove_unwanted_spaces_and_characters(record: Dict[str, Any]) -> Dict[str, A
 # --------------------------------------------------------------------------- AC3
 def correct_property_data(record: Dict[str, Any]) -> Dict[str, Any]:
     """Correct a single record where possible:
-    - Drop unnecessary non-schema fields.
+    - Drop unnecessary non-schema fields while preserving optional floor-area columns.
     - Replace placeholder tokens with None.
     - Convert numeric fields to clean float/int (invalid/impossible values -> None).
     """
     cleaned = {k: record.get(k) for k in REQUIRED_FIELDS if k in record}
+    present_optional = [k for k in OPTIONAL_FIELDS if k in record]
+    for key in present_optional:
+        cleaned[key] = record.get(key)
 
     # Replace placeholders with None
     for key, val in list(cleaned.items()):
@@ -132,6 +181,16 @@ def correct_property_data(record: Dict[str, Any]) -> Dict[str, Any]:
 
     bathrooms = parse_number(cleaned.get("bathrooms"))
     cleaned["bathrooms"] = float(bathrooms) if bathrooms is not None and bathrooms >= 0 else None
+
+    for area_field in present_optional:
+        area_val = parse_area(cleaned.get(area_field))
+        cleaned[area_field] = round(area_val, 2) if area_val is not None and area_val > 0 else None
+
+    if "area_sqm" in cleaned and "floor_area" in cleaned:
+        if cleaned["area_sqm"] is None and cleaned["floor_area"] is not None:
+            cleaned["area_sqm"] = cleaned["floor_area"]
+        elif cleaned["floor_area"] is None and cleaned["area_sqm"] is not None:
+            cleaned["floor_area"] = cleaned["area_sqm"]
 
     return cleaned
 
@@ -217,7 +276,11 @@ def store_cleaned_records(
 ) -> str:
     """Store cleaned property records to a CSV file and return the file path."""
     target = output_path or DEFAULT_CLEANED_FILE
-    return save_properties(records, target, fields=list(REQUIRED_FIELDS))
+    fields = list(REQUIRED_FIELDS) + [
+        f for f in OPTIONAL_FIELDS
+        if any(isinstance(r, dict) and f in r for r in records)
+    ]
+    return save_properties(records, target, fields=fields)
 
 
 def generate_cleaning_report(records: List[Dict[str, Any]]) -> str:

@@ -9,7 +9,7 @@ Author: Member 2 (Data Processing)
 import unittest
 import random
 import string
-from src.data_cleaning import (
+from src.data_processing.data_cleaning import (
     validate_required_fields,
     validate_property_record,
     REQUIRED_PROPERTY_FIELDS,
@@ -128,7 +128,7 @@ class TestRandomBlackBoxValidation(unittest.TestCase):
         Fuzzing test for duplicates: Generates random streams, injects duplicates,
         and verifies deterministic duplicate detection and resolution across all strategies.
         """
-        from src.data_cleaning import identify_duplicates, handle_duplicates
+        from src.data_processing.data_cleaning import identify_duplicates, handle_duplicates
         base_records = [generate_random_valid_record(i) for i in range(30)]
 
         # Inject 10 duplicates randomly

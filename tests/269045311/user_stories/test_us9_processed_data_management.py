@@ -14,8 +14,8 @@ import os
 import tempfile
 import unittest
 
-from src.user_stories.common import load_properties, save_properties
-from src.user_stories.us9_processed_property_data_management import (
+from src.data_processing.common import load_properties, save_properties
+from src.data_processing.us9_processed_property_data_management import (
     ProcessedPropertyManager,
     STATUS_PROCESSED,
     STATUS_REJECTED,
@@ -41,6 +41,8 @@ def sample_raw_records():
             "bedrooms": "2",
             "bathrooms": "1",
             "listing_url": "https://www.rightmove.co.uk/properties/1001",
+            "area_sqm": "68 sqm",
+            "floor_area": "68.0",
         },
         {
             "property_id": "PROP1002",
@@ -99,6 +101,10 @@ class TestUS9ProcessedPropertyDataManagement(unittest.TestCase):
             self.assertEqual(saved_records[0]["property_type"], "apartment")
             self.assertEqual(saved_records[0]["location"], "Leicester LE1")
             self.assertEqual(saved_records[0]["price"], 250000.0)
+            self.assertEqual(saved_records[0]["area_sqm"], 68.0)
+            self.assertEqual(saved_records[0]["floor_area"], 68.0)
+            self.assertEqual(saved_records[0]["category"], "Residential")
+            self.assertEqual(saved_records[0]["listing_type"], "Sale")
 
             reloaded = load_properties(saved_path)
             self.assertEqual([r["property_id"] for r in reloaded], ["PROP_1001", "PROP1002"])

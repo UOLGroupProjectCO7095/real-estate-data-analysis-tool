@@ -59,7 +59,7 @@ Root: validate_price(alpha)
 """
 
 import unittest
-from src.data_cleaning import (
+from src.data_processing.data_cleaning import (
     validate_price,
     validate_property_id,
     validate_room_count,
@@ -140,7 +140,7 @@ class TestSymbolicExecution(unittest.TestCase):
 
     # --- Symbolic Execution Tests for Cross-Field Validation Paths ---
     def test_symbolic_cross_field_path_conditions(self):
-        from src.data_cleaning import validate_cross_field_consistency
+        from src.data_processing.data_cleaning import validate_cross_field_consistency
         # PC_CF1: ptype == 'studio' and bedrooms > 1 -> Inconsistent
         rec_cf1 = {"property_type": "studio", "bedrooms": 3, "bathrooms": 1}
         ok1, err1 = validate_cross_field_consistency(rec_cf1)
@@ -164,7 +164,7 @@ class TestSymbolicExecution(unittest.TestCase):
 
     # --- Symbolic Execution Tests for Duplicate Engine Paths ---
     def test_symbolic_duplicate_decision_tree_paths(self):
-        from src.data_cleaning import check_duplicate_pair
+        from src.data_processing.data_cleaning import check_duplicate_pair
         r_base = {
             "property_id": "P_SYM_1",
             "property_type": "apartment",
