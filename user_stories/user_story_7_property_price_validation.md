@@ -16,5 +16,6 @@
 | AC6 | The system should allow only valid property prices to be used in further analysis. | `filter_valid_price_records()`, `generate_price_validation_report()` |
 
 ## Related Files
-- Implementation: `src/user_stories/us7_property_price_validation.py`
-- Tests: `tests/user_stories/test_us7_price_validation.py`
+- Input Source: `Data/properties.csv` (shared with Data Collection & Property Management)
+- Implementation: `src/data_processing/us7_property_price_validation.py`
+- Tests: `tests/269045311/user_stories/test_us7_price_validation.py`
