@@ -4,6 +4,7 @@
 from src.analytics.property_comparison import (
     compare_property_prices,
     display_property_comparison,
+    validate_property_selection,
 )
 
 
@@ -164,3 +165,18 @@ def test_display_shows_comparison_results(capsys):
     assert "PROP1001" in output
     assert "PROP1002" in output
     assert "£130,000.00" in output
+
+    def test_comparison_continues_with_unknown_id():
+        properties = [
+            {"property_id": "PROP1", "price": "200000", "listing_type": "Sale"},
+            {"property_id": "PROP2", "price": "300000", "listing_type": "Sale"},
+        ]
+
+        selected_ids = ["PROP1", "UNKNOWN", "PROP2"]
+
+        warnings = validate_property_selection(properties, selected_ids)
+        result = compare_property_prices(properties, selected_ids)
+
+        assert result is not None
+        assert len(result["properties"]) == 2
+        assert any("UNKNOWN" in warning for warning in warnings)

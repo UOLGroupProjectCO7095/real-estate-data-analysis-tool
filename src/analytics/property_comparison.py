@@ -9,6 +9,84 @@ from src.analytics.average_price import (
 )
 
 
+def validate_property_selection(properties, selected_property_ids):
+    """Identify problems with the user's property selection."""
+
+    warnings = []
+
+    selected_ids = {
+        str(property_id).strip()
+        for property_id in selected_property_ids
+        if property_id is not None and str(property_id).strip()
+    }
+
+    available_properties = {
+        str(record.get("property_id") or "").strip(): record
+        for record in properties
+        if isinstance(record, dict)
+        and str(record.get("property_id") or "").strip()
+    }
+
+    unknown_ids = selected_ids - set(available_properties)
+
+    if unknown_ids:
+        warnings.append(
+            "Property IDs not found: " + ", ".join(sorted(unknown_ids))
+        )
+
+    valid_properties = []
+
+    for property_id in selected_ids & set(available_properties):
+        record = available_properties[property_id]
+
+        listing_type = str(
+            record.get("listing_type") or ""
+        ).strip().casefold()
+
+        matching_type = next(
+            (
+                item for item in LISTING_TYPES
+                if item.casefold() == listing_type
+            ),
+            None,
+        )
+
+        price = _parse_valid_price(record.get("price"))
+
+        if matching_type is None:
+            warnings.append(
+                f"{property_id}: unsupported or missing listing type."
+            )
+            continue
+
+        if price is None:
+            warnings.append(
+                f"{property_id}: missing or invalid property price."
+            )
+            continue
+
+        valid_properties.append({
+            "property_id": property_id,
+            "listing_type": matching_type,
+        })
+
+    if len(valid_properties) < 2:
+        warnings.append(
+            "At least two valid properties are required for comparison."
+        )
+
+    listing_types = {
+        record["listing_type"] for record in valid_properties
+    }
+
+    if len(listing_types) > 1:
+        warnings.append(
+            "Sale and Rental properties cannot be compared together."
+        )
+
+    return warnings
+
+
 def compare_property_prices(properties, selected_property_ids):
     """Compare prices of two or more selected properties.
 
@@ -156,6 +234,14 @@ def run_property_comparison(csv_path=PROCESSED_PROPERTIES_FILE):
         for property_id in selection.split(",")
         if property_id.strip()
     ]
+
+    warnings = validate_property_selection(properties, selected_ids)
+
+    if warnings:
+        print("\nSelection warnings:")
+        for warning in warnings:
+            print(f"- {warning}")
+        print()
 
     result = compare_property_prices(properties, selected_ids)
     display_property_comparison(result)
