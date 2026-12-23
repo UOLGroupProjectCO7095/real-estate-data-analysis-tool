@@ -4,12 +4,14 @@
 from src.analytics.average_price import run_average_price_analysis
 from src.analytics.price_per_sqm import run_price_per_sqm_analysis
 from src.analytics.property_comparison import run_property_comparison
+from src.analytics.rental_yield import run_rental_yield_analysis
 
 
 ANALYTICS_FEATURES = {
     "1": ("Average Property Prices (US-01)", "run_average_price_analysis"),
     "2": ("Price per Square Metre (US-02)", "run_price_per_sqm_analysis"),
     "3": ("Property Price Comparison (US-03)", "run_property_comparison"),
+    "4": ("Gross Rental Yield (US-04)", "run_rental_yield_analysis"),
 }
 
 

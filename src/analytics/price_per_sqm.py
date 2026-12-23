@@ -77,6 +77,7 @@ def calculate_price_per_sqm(properties):
 
 def display_price_per_sqm(results):
     """Display price per square metre for valid property records."""
+
     print("Property Price per Square Metre")
     print("--------------------------------")
 
@@ -89,12 +90,19 @@ def display_price_per_sqm(results):
             print("No valid area measurements available.")
             continue
 
+        # Rental prices represent weekly rent.
+        unit = (
+            "per sqm per week"
+            if listing_type == "Rental"
+            else "per sqm"
+        )
+
         for record in records:
             property_id = record["property_id"]
             price_per_sqm = record["price_per_sqm"]
 
             print(
-                f"{property_id}: £{price_per_sqm:,.2f} per sqm"
+                f"{property_id}: £{price_per_sqm:,.2f} {unit}"
             )
 
 
