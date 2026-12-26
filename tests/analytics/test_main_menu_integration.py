@@ -1,17 +1,35 @@
 
 """Integration tests for launching Analytics features from the main menu."""
 
+import pytest
 import main as application
 from src.analytics import analytics_menu
+
+
+ANALYTICS_TEST_CASES = [
+    ("1", "US-01", "run_average_price_analysis"),
+    ("2", "US-02", "run_price_per_sqm_analysis"),
+    ("3", "US-03", "run_property_comparison"),
+    ("4", "US-04", "run_rental_yield_analysis"),
+    ("5", "US-05", "run_location_comparison"),
+    ("6", "US-06", "run_investment_opportunities"),
+]
 
 
 def test_main_menu_option_35_opens_analytics_menu():
     assert application.MENU_HANDLERS["35"] is application.handle_analytics_menu
 
 
-def test_analytics_menu_runs_us01_and_returns_to_main_menu(monkeypatch, capsys):
+@pytest.mark.parametrize(
+    "option, user_story, function_name",
+    ANALYTICS_TEST_CASES,
+)
+def test_analytics_menu_runs_each_user_story(
+    monkeypatch, capsys, option, user_story, function_name
+):
     calls = []
-    choices = iter(["1", "5"])
+
+    choices = iter([option, "7"])
 
     monkeypatch.setattr(
         "builtins.input",
@@ -20,46 +38,27 @@ def test_analytics_menu_runs_us01_and_returns_to_main_menu(monkeypatch, capsys):
 
     monkeypatch.setattr(
         analytics_menu,
-        "run_average_price_analysis",
-        lambda: calls.append("US-01"),
+        function_name,
+        lambda: calls.append(user_story),
     )
 
     analytics_menu.handle_analytics_menu()
 
-    assert calls == ["US-01"]
+    assert calls == [user_story]
 
     output = capsys.readouterr().out
     assert "PROPERTY ANALYTICS" in output
-    assert "Average Property Prices (US-01)" in output
-    assert "Price per Square Metre (US-02)" in output
     assert "Return to Main Menu" in output
 
 
-def test_analytics_menu_runs_us02(monkeypatch, capsys):
-    calls = []
-    choices = iter(["2", "5"])
-
-    monkeypatch.setattr(
-        "builtins.input",
-        lambda _prompt="": next(choices),
-    )
-
-    monkeypatch.setattr(
-        analytics_menu,
-        "run_price_per_sqm_analysis",
-        lambda: calls.append("US-02"),
-    )
-
-    analytics_menu.handle_analytics_menu()
-
-    assert calls == ["US-02"]
-
-    output = capsys.readouterr().out
-    assert "Price per Square Metre (US-02)" in output
-
-
-def test_analytics_menu_reports_missing_or_invalid_dataset(monkeypatch, capsys):
-    choices = iter(["1", "5"])
+@pytest.mark.parametrize(
+    "option, user_story, function_name",
+    ANALYTICS_TEST_CASES,
+)
+def test_analytics_menu_handles_missing_dataset_for_each_user_story(
+    monkeypatch, capsys, option, user_story, function_name
+):
+    choices = iter([option, "7"])
 
     monkeypatch.setattr(
         "builtins.input",
@@ -67,11 +66,11 @@ def test_analytics_menu_reports_missing_or_invalid_dataset(monkeypatch, capsys):
     )
 
     def raise_missing_file():
-        raise FileNotFoundError("processed_properties.csv not found")
+        raise FileNotFoundError("Dataset not found")
 
     monkeypatch.setattr(
         analytics_menu,
-        "run_average_price_analysis",
+        function_name,
         raise_missing_file,
     )
 
@@ -79,5 +78,24 @@ def test_analytics_menu_reports_missing_or_invalid_dataset(monkeypatch, capsys):
 
     output = capsys.readouterr().out
 
-    assert "Unable to run Average Property Prices (US-01)" in output
-    assert "processed_properties.csv not found" in output
+    assert "[!] Unable to run" in output
+    assert "Dataset not found" in output
+
+
+def test_analytics_menu_displays_all_user_stories(capsys, monkeypatch):
+    choices = iter(["7"])
+
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda _prompt="": next(choices),
+    )
+
+    analytics_menu.handle_analytics_menu()
+
+    output = capsys.readouterr().out
+
+    for option, user_story, _ in ANALYTICS_TEST_CASES:
+        assert option + "." in output
+        assert user_story in output
+
+    assert "Return to Main Menu" in output

@@ -23,6 +23,23 @@ from .rental_yield import (
     run_rental_yield_analysis,
 )
 
+from .location_comparison import (
+    get_available_locations,
+    calculate_location_averages,
+    display_location_comparison,
+    display_location_charts,
+    run_location_comparison,
+)
+
+from .investment_opportunities import (
+    get_comparable_investment_groups,
+    calculate_investment_metrics,
+    identify_investment_opportunities,
+    display_investment_opportunities,
+    load_investment_data,
+    run_investment_opportunities,
+)
+
 __all__ = [
     "calculate_average_prices",
     "display_average_prices",
@@ -34,4 +51,15 @@ __all__ = [
     "calculate_gross_rental_yield",
     "get_rental_yield_records",
     "run_rental_yield_analysis",
+    "get_available_locations",
+    "calculate_location_averages",
+    "display_location_comparison",
+    "display_location_charts",
+    "run_location_comparison",
+    "get_comparable_investment_groups",
+    "calculate_investment_metrics",
+    "identify_investment_opportunities",
+    "display_investment_opportunities",
+    "load_investment_data",
+    "run_investment_opportunities",
 ]
