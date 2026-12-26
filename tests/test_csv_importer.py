@@ -61,6 +61,36 @@ class TestCsvImporter(unittest.TestCase):
         self.assertIn("PROP5001", table)
         self.assertIn("Leicester LE1", table)
 
+    # Verify 9-column CSV uploads preserve area_sqm and floor_area cleanly into target storage.
+    def test_import_preserves_area_sqm_and_floor_area(self) -> None:
+        upload_csv = self.tmp / "upload_with_area.csv"
+        target_csv = self.tmp / "Data" / "properties.csv"
+        upload_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url,area_sqm,floor_area\n"
+            "PROP9001,apartment,London Central,450000,2,1.5,https://example.com/9001,72.0,72.0\n",
+            encoding="utf-8",
+        )
+        result = import_csv_file(upload_csv, target_csv_path=target_csv)
+        self.assertEqual(result.records[0]["area_sqm"], "72.0")
+        self.assertEqual(result.records[0]["floor_area"], "72.0")
+
+        # Appending a legacy 7-column CSV into the 9-column target must keep valid 9-column rows.
+        legacy_csv = self.tmp / "upload_legacy.csv"
+        legacy_csv.write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "PROP9002,studio,Bristol,160000,0,1,https://example.com/9002\n",
+            encoding="utf-8",
+        )
+        import_csv_file(legacy_csv, target_csv_path=target_csv)
+        re_read = read_properties_from_csv(target_csv)
+        self.assertEqual(len(re_read), 2)
+        self.assertEqual(re_read[0]["area_sqm"], "72.0")
+        self.assertEqual(re_read[1]["floor_area"], "")
+
+        table = format_imported_records_table(result.records)
+        self.assertIn("Area(sqm)", table)
+        self.assertIn("72.0", table)
+
     # Acceptance Criterion 3: Reject CSVs missing any required columns and name them.
     def test_check_required_columns_rejects_missing_columns(self) -> None:
         bad_csv = self.tmp / "missing_cols.csv"

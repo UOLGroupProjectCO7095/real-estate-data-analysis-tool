@@ -38,7 +38,11 @@ from src.collection_scheduler import (
     format_schedules_table,
 )
 from src.csv_importer import format_imported_records_table, import_csv_file
-from src.data_collection import format_collection_report, run_automated_collection
+from src.data_collection import (
+    format_collection_report,
+    run_automated_collection,
+    seed_default_sources,
+)
 from src.data_sources import DataSourceManager, SourceType
 from src.exceptions import DataSourceError
 from src.file_storage import (
@@ -222,6 +226,23 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_PROPERTIES_CSV_PATH,
         help=f"Target CSV path for collected properties (default: {DEFAULT_PROPERTIES_CSV_PATH})",
+    )
+    collect_parser.add_argument(
+        "--seed-defaults",
+        action="store_true",
+        help="Seed built-in local sample CSV/JSON sources from Data/ before collecting.",
+    )
+
+    # seed-sources (register built-in Data/ sample datasets into data_sources.json)
+    seed_parser = subparsers.add_parser(
+        "seed-sources",
+        help="Register built-in sample CSV/JSON property data sources from Data/.",
+    )
+    seed_parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="Optional directory containing sample_properties.csv / student_accommodations.json.",
     )
 
     # import-csv (User Story 2: CSV Data Importing)
@@ -611,6 +632,12 @@ def handle_run_automated_collection(
         output_fn,
     )
     threshold = 0.5 if min_rel is None else min_rel
+
+    # Auto-seed built-in Data/ sample feeds if the registry starts empty.
+    if not mgr.list_sources():
+        seeded = seed_default_sources(mgr)
+        if seeded:
+            output_fn(f"\n[Info] Seeded {len(seeded)} default local data source(s) from Data/.")
 
     try:
         result = run_automated_collection(
@@ -1317,6 +1344,8 @@ def main(
             return 0
 
         if args.command == "collect":
+            if getattr(args, "seed_defaults", False):
+                seed_default_sources(manager)
             managed = run_collection_with_error_handling(
                 manager=manager,
                 error_manager=error_manager,
@@ -1331,6 +1360,15 @@ def main(
                 activity_type="automated_collection",
             )
             output_fn(format_managed_collection_report(managed))
+            return 0
+
+        if args.command == "seed-sources":
+            seeded = seed_default_sources(manager, data_dir=args.data_dir)
+            if seeded:
+                output_fn(f"Seeded {len(seeded)} default data source(s):")
+                output_fn(manager.format_sources_table(seeded))
+            else:
+                output_fn("No new default data sources were added (already present or missing in Data/).")
             return 0
 
         if args.command == "import-csv":

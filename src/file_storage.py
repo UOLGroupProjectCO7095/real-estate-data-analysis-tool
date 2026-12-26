@@ -29,7 +29,7 @@ DEFAULT_SCHEDULES_PATH = DATA_DIR / "collection_schedules.json"
 DEFAULT_COLLECTION_ERRORS_PATH = DATA_DIR / "collection_errors.json"
 DEFAULT_COLLECTION_HISTORY_PATH = DATA_DIR / "collection_history.json"
 
-# Canonical 7-column property schema shared across Member 1, Member 2, and Member 4.
+# Canonical 7-column required property schema shared across Member 1, Member 2, and Member 4.
 PROPERTY_CSV_FIELDS = (
     "property_id",
     "property_type",
@@ -39,6 +39,13 @@ PROPERTY_CSV_FIELDS = (
     "bathrooms",
     "listing_url",
 )
+
+# Optional floor-area columns shared with Member 2 (Data Processing) & Member 3 (Analytics US-02).
+OPTIONAL_PROPERTY_CSV_FIELDS = (
+    "area_sqm",
+    "floor_area",
+)
+EXTENDED_PROPERTY_CSV_FIELDS = PROPERTY_CSV_FIELDS + OPTIONAL_PROPERTY_CSV_FIELDS
 
 
 # --- JSON Repository for Data Sources ---
@@ -114,22 +121,36 @@ def load_properties_csv(csv_path: str | Path | None = None) -> list[dict[str, An
         return [dict(row) for row in reader]
 
 
-# Append normalized property rows to Data/properties.csv for downstream Member 2 processing.
+# Append normalized property rows to Data/properties.csv for downstream Member 2/3/4 processing.
 def append_properties_csv(
     records: list[dict[str, Any]],
     csv_path: str | Path | None = None,
 ) -> int:
-    """Append property records to the CSV file, creating headers if needed."""
+    """Append property records to the CSV file, preserving existing headers and optional area columns."""
     path = Path(csv_path if csv_path is not None else DEFAULT_PROPERTIES_CSV_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
     needs_header = not path.exists() or path.stat().st_size == 0
 
+    if not needs_header:
+        # Preserve the existing CSV column order (including area_sqm / floor_area on 9-column files).
+        with path.open(mode="r", encoding="utf-8-sig", newline="") as existing_handle:
+            existing_header = next(csv.reader(existing_handle), [])
+        fieldnames = [col for col in existing_header if col] or list(PROPERTY_CSV_FIELDS)
+    else:
+        fieldnames = list(PROPERTY_CSV_FIELDS)
+        for opt_field in OPTIONAL_PROPERTY_CSV_FIELDS:
+            if any(isinstance(r, dict) and opt_field in r for r in records) and opt_field not in fieldnames:
+                fieldnames.append(opt_field)
+
     with path.open(mode="a", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=PROPERTY_CSV_FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")
         if needs_header:
             writer.writeheader()
         for record in records:
-            writer.writerow({field: record.get(field, "") for field in PROPERTY_CSV_FIELDS})
+            row = record if isinstance(record, dict) else {}
+            writer.writerow(
+                {field: ("" if row.get(field) is None else row.get(field)) for field in fieldnames}
+            )
     return len(records)
 
 

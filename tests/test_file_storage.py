@@ -72,6 +72,37 @@ class TestFileStorage(unittest.TestCase):
             loaded = load_properties_csv(csv_path)
             self.assertEqual(loaded, rows)
 
+    # Verify appending to an existing 9-column CSV preserves area_sqm and floor_area cleanly.
+    def test_append_preserves_area_sqm_and_floor_area_headers(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            csv_path = Path(tmpdir) / "properties.csv"
+            csv_path.write_text(
+                "property_id,property_type,location,price,bedrooms,bathrooms,listing_url,area_sqm,floor_area\n"
+                "PROP1001,apartment,London Central,450000,2,1.5,https://example.com/1,72.0,72.0\n",
+                encoding="utf-8",
+            )
+            append_properties_csv(
+                [
+                    {
+                        "property_id": "PROP1002",
+                        "property_type": "house",
+                        "location": "Manchester South",
+                        "price": "320000",
+                        "bedrooms": "3",
+                        "bathrooms": "2",
+                        "listing_url": "https://example.com/2",
+                    }
+                ],
+                csv_path,
+            )
+            loaded = load_properties_csv(csv_path)
+            self.assertEqual(len(loaded), 2)
+            self.assertEqual(loaded[0]["area_sqm"], "72.0")
+            self.assertEqual(loaded[1]["area_sqm"], "")
+            self.assertEqual(loaded[1]["floor_area"], "")
+            self.assertIn("area_sqm", loaded[1])
+            self.assertIn("floor_area", loaded[1])
+
 
 if __name__ == "__main__":
     unittest.main()

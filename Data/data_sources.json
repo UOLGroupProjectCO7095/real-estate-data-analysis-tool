@@ -1,0 +1,28 @@
+{
+  "sources": [
+    {
+      "source_id": "7427af8b",
+      "name": "Sample Property CSV Feed",
+      "source_type": "csv_feed",
+      "location": "Data/sample_properties.csv",
+      "description": "Built-in multi-source property dataset (CSV feed)",
+      "reliability_score": 0.95,
+      "is_active": true,
+      "metadata": {},
+      "created_at": "2026-12-25T21:41:35+00:00",
+      "updated_at": "2026-12-25T21:41:35+00:00"
+    },
+    {
+      "source_id": "2de884a6",
+      "name": "Student Accommodation JSON Feed",
+      "source_type": "api",
+      "location": "Data/student_accommodations.json",
+      "description": "Built-in student accommodation dataset (JSON feed)",
+      "reliability_score": 0.9,
+      "is_active": true,
+      "metadata": {},
+      "created_at": "2026-12-25T21:42:00+00:00",
+      "updated_at": "2026-12-25T21:42:00+00:00"
+    }
+  ]
+}
