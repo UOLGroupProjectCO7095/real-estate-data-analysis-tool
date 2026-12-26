@@ -152,12 +152,16 @@ The Analytics submenu is available from the main application using option 35.
 | US-01: Average Property Prices | 1 | `src/analytics/average_price.py` | Calculate and display average sale prices and rental prices separately, ignoring missing or invalid prices. |
 | US-02: Price per Square Metre | 2 | `src/analytics/price_per_sqm.py` | Calculate and display property prices per square metre for sales and rentals separately, using available floor-area measurements. |
 | US-03: Property Price Comparison | 3 | `src/analytics/property_comparison.py` | Compare two or more selected properties of the same listing type, displaying the highest price, lowest price and price difference. |
+| US-04: Gross Rental Yield | 4 | `src/analytics/rental_yield.py` | Calculate gross rental yield using property sale prices and annualised rental income. |
+| US-05: Property Price Comparison Across Locations | 5 | `src/analytics/location_comparison.py` | Compare average sale prices and weekly rental prices across multiple selected locations, displaying results in a table and separate bar charts. |
 
-Select option 4 to return to the main menu.
+Select option 6 to return to the main menu.
 
 Sale prices and weekly rental prices are compared separately because they use different units.
 
 US-02 requires valid floor-area measurements (`area_sqm`) in `Data/processed_properties.csv`. Results will only be available for records containing valid price and area values.
+
+US-05 groups properties by their location values and calculates average sale and rental prices independently. Locations without valid prices for a listing type display `N/A`.
 
 The Analytics features are accessed through `src/analytics/analytics_menu.py`.
 

@@ -23,6 +23,14 @@ from .rental_yield import (
     run_rental_yield_analysis,
 )
 
+from .location_comparison import (
+    get_available_locations,
+    calculate_location_averages,
+    display_location_comparison,
+    display_location_charts,
+    run_location_comparison,
+)
+
 __all__ = [
     "calculate_average_prices",
     "display_average_prices",
@@ -34,4 +42,9 @@ __all__ = [
     "calculate_gross_rental_yield",
     "get_rental_yield_records",
     "run_rental_yield_analysis",
+    "get_available_locations",
+    "calculate_location_averages",
+    "display_location_comparison",
+    "display_location_charts",
+    "run_location_comparison",
 ]

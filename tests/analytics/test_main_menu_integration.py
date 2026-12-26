@@ -11,7 +11,7 @@ def test_main_menu_option_35_opens_analytics_menu():
 
 def test_analytics_menu_runs_us01_and_returns_to_main_menu(monkeypatch, capsys):
     calls = []
-    choices = iter(["1", "5"])
+    choices = iter(["1", "6"])
 
     monkeypatch.setattr(
         "builtins.input",
@@ -37,7 +37,7 @@ def test_analytics_menu_runs_us01_and_returns_to_main_menu(monkeypatch, capsys):
 
 def test_analytics_menu_runs_us02(monkeypatch, capsys):
     calls = []
-    choices = iter(["2", "5"])
+    choices = iter(["2", "6"])
 
     monkeypatch.setattr(
         "builtins.input",
@@ -59,7 +59,7 @@ def test_analytics_menu_runs_us02(monkeypatch, capsys):
 
 
 def test_analytics_menu_reports_missing_or_invalid_dataset(monkeypatch, capsys):
-    choices = iter(["1", "5"])
+    choices = iter(["1", "6"])
 
     monkeypatch.setattr(
         "builtins.input",
