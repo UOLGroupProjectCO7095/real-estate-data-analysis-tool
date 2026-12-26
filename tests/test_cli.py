@@ -779,6 +779,32 @@ class TestCli(unittest.TestCase):
         self.assertIn("Cleared 1 collection history record(s).", joined)
         self.assertTrue(callable(handle_view_collection_history))
 
+    # Verify seed-sources CLI command and collect --seed-defaults workflow.
+    def test_cli_seed_sources_and_collect(self) -> None:
+        tmp_dir = Path(self._tmpdir.name)
+        seed_dir = tmp_dir / "custom_data"
+        seed_dir.mkdir()
+        (seed_dir / "sample_properties.csv").write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "CLI_SEED_1,apartment,London E1,420000,2,1,https://example.com/cliseed1\n",
+            encoding="utf-8",
+        )
+        (seed_dir / "student_accommodations.json").write_text(
+            '[{"property_id":"CLI_SEED_2","property_type":"studio","location":"Leeds LS1","price":140,"bedrooms":1,"bathrooms":1,"listing_url":"https://example.com/cliseed2"}]',
+            encoding="utf-8",
+        )
+
+        code, out, err = self._run("seed-sources", "--data-dir", str(seed_dir))
+        self.assertEqual(code, 0)
+        self.assertEqual(err, [])
+        self.assertIn("Seeded 2 default data source(s):", out[0])
+
+        out_csv = tmp_dir / "seeded_props.csv"
+        c_code, c_out, c_err = self._run("collect", "--output-csv", str(out_csv))
+        self.assertEqual(c_code, 0)
+        self.assertEqual(c_err, [])
+        self.assertIn("New Records Added  : 2", c_out[0])
+
 
 if __name__ == "__main__":
     unittest.main()

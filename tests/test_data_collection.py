@@ -20,6 +20,7 @@ from src.data_collection import (
     generate_mock_collected_properties,
     get_reliable_sources,
     run_automated_collection,
+    seed_default_sources,
 )
 from src.data_sources import DataSourceManager
 from src.file_storage import (
@@ -440,6 +441,159 @@ class TestDataCollectionIntegration(unittest.TestCase):
         self.assertEqual(extracted[1]["property_type"], "studio")
         self.assertEqual(extracted[1]["bedrooms"], "2")
         self.assertEqual(extracted[1]["bathrooms"], "1")
+
+    # Verify automated extraction, CSV sources, and mock generation handle area_sqm / floor_area.
+    def test_extract_and_mock_preserve_area_sqm_and_floor_area(self) -> None:
+        json_recs = extract_property_records(
+            [
+                {
+                    "id": "API_A1",
+                    "type": "apartment",
+                    "location": "London E1",
+                    "price": "450000",
+                    "beds": 2,
+                    "baths": 1,
+                    "area_sqm": "72.5 sqm",
+                    "url": "https://example.com/api_a1",
+                }
+            ]
+        )
+        self.assertEqual(json_recs[0]["area_sqm"], "72.5")
+        self.assertEqual(json_recs[0]["floor_area"], "72.5")
+
+        html_recs = extract_property_records(
+            '<div data-property-id="HTML_A1" data-property-type="studio" '
+            'data-location="Leeds LS1" data-price="145" data-bedrooms="1" '
+            'data-bathrooms="1" data-area-sqm="24.0" data-floor-area="24.0" '
+            'data-listing-url="https://example.com/html_a1"></div>'
+        )
+        self.assertEqual(html_recs[0]["area_sqm"], "24.0")
+        self.assertEqual(html_recs[0]["floor_area"], "24.0")
+
+        csv_text = (
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url,area_sqm,floor_area\n"
+            "CSV_A1,house,Manchester,320000,3,2,https://example.com/csv_a1,110.0,110.0\n"
+        )
+        csv_recs = extract_property_records(csv_text)
+        self.assertEqual(csv_recs[0]["area_sqm"], "110.0")
+        self.assertEqual(csv_recs[0]["floor_area"], "110.0")
+
+        mock_with_area = generate_mock_collected_properties(count=2, include_area_fields=True)
+        for rec in mock_with_area:
+            self.assertIn("area_sqm", rec)
+            self.assertIn("floor_area", rec)
+            self.assertGreater(float(rec["area_sqm"]), 0)
+
+    # Verify JSON-LD @graph/ItemList, Next.js __NEXT_DATA__, microdata, local JSON, HTTP gzip, and seeding.
+    def test_enhanced_html_local_json_http_gzip_and_seed_sources(self) -> None:
+        import gzip
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import threading
+
+        # 1. HTML with JSON-LD @graph + ItemList + offers, __NEXT_DATA__, and microdata
+        html_doc = """
+        <html><head>
+        <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "ItemList",
+              "itemListElement": [
+                {
+                  "@type": "ListItem",
+                  "item": {
+                    "@type": "Apartment",
+                    "name": "LD Flat 1",
+                    "address": {"streetAddress": "5 King St", "addressLocality": "Manchester", "postalCode": "M2 4WU"},
+                    "offers": {"price": "325000", "priceCurrency": "GBP", "url": "https://example.com/ld1"},
+                    "numberOfBedrooms": 2,
+                    "floorSize": {"value": 74}
+                  }
+                }
+              ]
+            }
+          ]
+        }
+        </script>
+        <script id="__NEXT_DATA__" type="application/json">
+        {"props": {"pageProps": {"listings": [
+          {"id": "NEXT_1", "property_type": "studio", "location": "Leeds LS2", "price": "155", "beds": 1, "baths": 1, "url": "https://example.com/next1"}
+        ]}}}
+        </script>
+        </head><body>
+        <div itemscope itemtype="https://schema.org/Residence">
+          <span itemprop="name">MICRO_1</span>
+          <span itemprop="streetAddress">12 High St, Bristol BS1</span>
+          <meta itemprop="price" content="280000" />
+          <a itemprop="url" href="https://example.com/micro1">View</a>
+        </div>
+        </body></html>
+        """
+        parsed_html = extract_property_records(html_doc)
+        ids = [r["property_id"] for r in parsed_html]
+        self.assertIn("LD Flat 1", ids)
+        self.assertIn("NEXT_1", ids)
+        self.assertIn("MICRO_1", ids)
+        ld_rec = next(r for r in parsed_html if r["property_id"] == "LD Flat 1")
+        self.assertEqual(ld_rec["price"], "325000")
+        self.assertEqual(ld_rec["area_sqm"], "74")
+        self.assertEqual(ld_rec["floor_area"], "74")
+
+        # 2. Local JSON source + seed_default_sources
+        seed_dir = self.tmp / "seed_data"
+        seed_dir.mkdir()
+        (seed_dir / "sample_properties.csv").write_text(
+            "property_id,property_type,location,price,bedrooms,bathrooms,listing_url\n"
+            "SEED_CSV_1,house,York YO1,290000,3,2,https://example.com/seed_csv\n",
+            encoding="utf-8",
+        )
+        (seed_dir / "student_accommodations.json").write_text(
+            '[{"property_id":"SEED_JSON_1","property_type":"ensuite","location":"Leicester LE1","price":120,"bedrooms":1,"bathrooms":1,"listing_url":"https://example.com/seed_json"}]',
+            encoding="utf-8",
+        )
+        seeded = seed_default_sources(self.manager, data_dir=seed_dir)
+        self.assertEqual(len(seeded), 2)
+        self.assertEqual(seed_default_sources(self.manager, data_dir=seed_dir), [])
+
+        # 3. Live localhost HTTP server returning gzipped HTML JSON-LD
+        gz_body = gzip.compress(html_doc.encode("utf-8"))
+
+        class _Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Content-Length", str(len(gz_body)))
+                self.end_headers()
+                self.wfile.write(gz_body)
+
+            def log_message(self, format: str, *args: object) -> None:
+                return
+
+        server = HTTPServer(("127.0.0.1", 0), _Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = server.server_address[1]
+            self.manager.add_source(
+                name="Localhost Gzip HTML",
+                source_type="web_scraper",
+                location=f"http://127.0.0.1:{port}/listings",
+                reliability_score=0.95,
+            )
+            target_csv = self.tmp / "out_all.csv"
+            res = run_automated_collection(
+                manager=self.manager,
+                target_csv_path=target_csv,
+                persist_to_properties_csv=True,
+            )
+            self.assertEqual(res.sources_succeeded, 3)
+            self.assertEqual(res.sources_failed, 0)
+            self.assertEqual(res.new_records_collected, 5)
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

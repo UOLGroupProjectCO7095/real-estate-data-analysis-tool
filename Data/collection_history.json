@@ -1,0 +1,44 @@
+{
+  "history": [
+    {
+      "history_id": "7d1b3231",
+      "activity_type": "automated_collection",
+      "collected_at": "2026-12-18T22:46:23+00:00",
+      "collection_date": "2026-12-18",
+      "collection_time": "22:46:23",
+      "properties_collected": 1,
+      "total_extracted": 1,
+      "duplicates_skipped": 0,
+      "records_persisted": 1,
+      "sources_evaluated": 1,
+      "sources_succeeded": 1,
+      "sources_failed": 0,
+      "source_names": [
+        "Cardiff Feed"
+      ],
+      "target_csv_path": "C:\\Users\\sasid\\AppData\\Local\\Temp\\tmpwo92c24w\\interactive_collected.csv",
+      "status": "success",
+      "notes": ""
+    },
+    {
+      "history_id": "f2fa6a06",
+      "activity_type": "automated_collection",
+      "collected_at": "2026-12-18T22:46:23+00:00",
+      "collection_date": "2026-12-18",
+      "collection_time": "22:46:23",
+      "properties_collected": 0,
+      "total_extracted": 1,
+      "duplicates_skipped": 1,
+      "records_persisted": 0,
+      "sources_evaluated": 1,
+      "sources_succeeded": 1,
+      "sources_failed": 0,
+      "source_names": [
+        "Cardiff Feed"
+      ],
+      "target_csv_path": "C:\\Users\\sasid\\AppData\\Local\\Temp\\tmpwo92c24w\\interactive_collected.csv",
+      "status": "success",
+      "notes": ""
+    }
+  ]
+}

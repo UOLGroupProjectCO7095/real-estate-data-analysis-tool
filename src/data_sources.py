@@ -92,10 +92,21 @@ def validate_location(location: str, source_type: SourceType) -> str:
             )
         return cleaned
 
+    if parsed.scheme == "file" and parsed.path:
+        return cleaned
+
+    lowered = cleaned.lower()
+    if (
+        not parsed.netloc
+        and (not parsed.scheme or len(parsed.scheme) == 1)
+        and lowered.endswith((".json", ".html", ".htm", ".csv"))
+    ):
+        return cleaned
+
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise InvalidSourceDataError(
             f"Source location {cleaned!r} must be a valid http:// or https:// URL "
-            f"for source_type '{source_type.value}'."
+            f"(or local .json/.html/.csv feed) for source_type '{source_type.value}'."
         )
     return cleaned
 
