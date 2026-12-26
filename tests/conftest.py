@@ -31,6 +31,8 @@ def _isolate_pynguin_filesystem(tmp_path, monkeypatch):
     isolated_schedules = tmp_path / "Data" / "collection_schedules.json"
     isolated_errors = tmp_path / "Data" / "collection_errors.json"
     isolated_history = tmp_path / "Data" / "collection_history.json"
+    monkeypatch.setattr(file_storage, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(file_storage, "DATA_DIR", tmp_path / "Data")
     monkeypatch.setattr(file_storage, "DEFAULT_STORAGE_PATH", isolated_sources)
     monkeypatch.setattr(file_storage, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
     monkeypatch.setattr(file_storage, "DEFAULT_SCHEDULES_PATH", isolated_schedules)
@@ -40,6 +42,8 @@ def _isolate_pynguin_filesystem(tmp_path, monkeypatch):
     monkeypatch.setattr(collection_error_handler, "DEFAULT_COLLECTION_ERRORS_PATH", isolated_errors)
     monkeypatch.setattr(collection_error_handler, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
     monkeypatch.setattr(collection_history, "DEFAULT_COLLECTION_HISTORY_PATH", isolated_history)
+    monkeypatch.setattr(data_collection, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(data_collection, "DATA_DIR", tmp_path / "Data")
     monkeypatch.setattr(data_collection, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
     monkeypatch.setattr(location_extractor, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)
     monkeypatch.setattr(price_extractor, "DEFAULT_PROPERTIES_CSV_PATH", isolated_csv)

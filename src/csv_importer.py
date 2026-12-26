@@ -17,13 +17,15 @@ from typing import Any, Sequence
 from src.exceptions import InvalidCsvFileError
 from src.file_storage import (
     DEFAULT_PROPERTIES_CSV_PATH,
+    OPTIONAL_PROPERTY_CSV_FIELDS,
     PROPERTY_CSV_FIELDS,
     append_properties_csv,
 )
 
-# --- Required Schema Configuration ---
-# Canonical 7 required columns matching Data/properties.csv and Member 2/Member 4 schemas.
+# --- Required & Optional Schema Configuration ---
+# Canonical 7 required columns plus optional floor-area columns matching Data/properties.csv and Member 2/3/4 schemas.
 REQUIRED_CSV_COLUMNS: tuple[str, ...] = PROPERTY_CSV_FIELDS
+OPTIONAL_CSV_COLUMNS: tuple[str, ...] = OPTIONAL_PROPERTY_CSV_FIELDS
 
 
 # --- Import Result Model ---
@@ -94,9 +96,11 @@ def check_required_columns(
 def read_properties_from_csv(
     file_path: str | Path,
     required_columns: Sequence[str] = REQUIRED_CSV_COLUMNS,
+    optional_columns: Sequence[str] = OPTIONAL_CSV_COLUMNS,
 ) -> list[dict[str, Any]]:
     """
     Read and validate property records from an uploaded CSV file.
+    Preserves optional columns (such as area_sqm and floor_area) when present.
     Raises InvalidCsvFileError if the file is invalid, unreadable, or missing required columns.
     """
     path = validate_csv_upload(file_path)
@@ -120,6 +124,18 @@ def read_properties_from_csv(
     try:
         reader = csv.DictReader(lines)
         column_map = check_required_columns(reader.fieldnames, required_columns)
+        cleaned_headers = {
+            raw_header.strip().lstrip("\ufeff").lower(): raw_header
+            for raw_header in (reader.fieldnames or ())
+            if raw_header is not None and raw_header.strip().lstrip("\ufeff")
+        }
+        optional_map = {
+            col: cleaned_headers[col.lower()]
+            for col in optional_columns
+            if col.lower() in cleaned_headers and col not in column_map
+        }
+        full_map = {**column_map, **optional_map}
+
         records: list[dict[str, Any]] = []
         for row_num, row in enumerate(reader, start=2):
             # Detect extra unmapped columns (None key) or truncated rows (None value).
@@ -134,7 +150,7 @@ def read_properties_from_csv(
 
             normalized_row = {
                 col: (row[actual_key].strip() if row[actual_key] is not None else "")
-                for col, actual_key in column_map.items()
+                for col, actual_key in full_map.items()
             }
             records.append(normalized_row)
     except csv.Error as exc:
@@ -153,12 +169,17 @@ def import_csv_file(
     *,
     persist: bool = True,
     required_columns: Sequence[str] = REQUIRED_CSV_COLUMNS,
+    optional_columns: Sequence[str] = OPTIONAL_CSV_COLUMNS,
 ) -> CsvImportResult:
     """
     Import property records from an uploaded CSV file into system storage.
     """
     source_path = validate_csv_upload(file_path)
-    records = read_properties_from_csv(source_path, required_columns=required_columns)
+    records = read_properties_from_csv(
+        source_path,
+        required_columns=required_columns,
+        optional_columns=optional_columns,
+    )
 
     imported_count = 0
     if persist and records:
@@ -180,7 +201,12 @@ def format_imported_records_table(records: list[dict[str, Any]]) -> str:
     if not records:
         return "No property records found in CSV file."
 
-    headers = ("ID", "Type", "Location", "Price", "Beds", "Baths")
+    has_area = any(str(r.get("area_sqm") or r.get("floor_area") or "").strip() for r in records)
+    headers = (
+        ("ID", "Type", "Location", "Price", "Beds", "Baths", "Area(sqm)")
+        if has_area
+        else ("ID", "Type", "Location", "Price", "Beds", "Baths")
+    )
     rows = [
         (
             str(r.get("property_id", "")),
@@ -189,6 +215,11 @@ def format_imported_records_table(records: list[dict[str, Any]]) -> str:
             str(r.get("price", "")),
             str(r.get("bedrooms", "")),
             str(r.get("bathrooms", "")),
+            *(
+                (str(r.get("area_sqm") or r.get("floor_area") or ""),)
+                if has_area
+                else ()
+            ),
         )
         for r in records
     ]

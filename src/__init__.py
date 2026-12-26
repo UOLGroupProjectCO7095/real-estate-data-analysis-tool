@@ -50,6 +50,7 @@ from src.collection_scheduler import (
     parse_weekdays,
 )
 from src.csv_importer import (
+    OPTIONAL_CSV_COLUMNS,
     REQUIRED_CSV_COLUMNS,
     CsvImportResult,
     check_required_columns,
@@ -75,6 +76,7 @@ from src.data_collection import (
     get_reliable_sources,
     import_csv_properties,
     run_automated_collection,
+    seed_default_sources,
 )
 from src.data_sources import DataSource, DataSourceManager, SourceRepository, SourceType
 from src.exceptions import (
@@ -92,6 +94,8 @@ from src.exceptions import (
     SpecificationExtractionError,
 )
 from src.file_storage import (
+    EXTENDED_PROPERTY_CSV_FIELDS,
+    OPTIONAL_PROPERTY_CSV_FIELDS,
     JsonSourceRepository,
     append_properties_csv,
     load_properties_csv,
@@ -165,6 +169,7 @@ __all__ = [
     "DataSourceError",
     "DataSourceManager",
     "DuplicateSourceError",
+    "EXTENDED_PROPERTY_CSV_FIELDS",
     "ExtractedLocation",
     "ExtractedSpecifications",
     "InvalidCsvFileError",
@@ -181,6 +186,8 @@ __all__ = [
     "MISSING_PRICE_TOKENS",
     "MISSING_SPEC_TOKENS",
     "ManagedCollectionResult",
+    "OPTIONAL_CSV_COLUMNS",
+    "OPTIONAL_PROPERTY_CSV_FIELDS",
     "PRICE_FIELD_ALIASES",
     "PROPERTY_TYPE_FIELD_ALIASES",
     "PROPERTY_TYPE_SYNONYMS",
@@ -260,6 +267,7 @@ __all__ = [
     "read_properties_from_csv",
     "run_automated_collection",
     "run_collection_with_error_handling",
+    "seed_default_sources",
     "validate_csv_upload",
     "write_properties_csv",
 ]
