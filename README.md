@@ -143,6 +143,7 @@ python main.py history-list
 python main.py history-show <history_id>
 ```
 
+
 ## Analytics module
 
 The Analytics submenu is available from the main application using option 35.
@@ -154,14 +155,17 @@ The Analytics submenu is available from the main application using option 35.
 | US-03: Property Price Comparison | 3 | `src/analytics/property_comparison.py` | Compare two or more selected properties of the same listing type, displaying the highest price, lowest price and price difference. |
 | US-04: Gross Rental Yield | 4 | `src/analytics/rental_yield.py` | Calculate gross rental yield using property sale prices and annualised rental income. |
 | US-05: Property Price Comparison Across Locations | 5 | `src/analytics/location_comparison.py` | Compare average sale prices and weekly rental prices across multiple selected locations, displaying results in a table and separate bar charts. |
+| US-06: Investment Opportunity Identification | 6 | `src/analytics/investment_opportunities.py` | Identify potentially attractive investment opportunities using maximum purchase price and minimum estimated gross rental yield criteria. Display qualifying opportunities with reasons. |
 
-Select option 6 to return to the main menu.
+Select option 7 to return to the main menu.
 
 Sale prices and weekly rental prices are compared separately because they use different units.
 
 US-02 requires valid floor-area measurements (`area_sqm`) in `Data/processed_properties.csv`. Results will only be available for records containing valid price and area values.
 
 US-05 groups properties by their location values and calculates average sale and rental prices independently. Locations without valid prices for a listing type display `N/A`.
+
+US-06 evaluates comparable properties by matching exact location, property type and accommodation category. It calculates average sale price and average weekly rent for each group, then estimates gross rental yield using annualised rental income. The maximum purchase price is applied to the group's average sale price. Only groups meeting both investment criteria are displayed, with explanations for why they qualify. Residential and Student Accommodation listings are evaluated separately. Results are estimates based on comparable listings, not guaranteed investment returns. Groups without valid comparable Sale and Rental data are excluded.
 
 The Analytics features are accessed through `src/analytics/analytics_menu.py`.
 
