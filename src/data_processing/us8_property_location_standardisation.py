@@ -1,15 +1,3 @@
-"""
-User Story 8: Property Location Standardisation.
-
-Acceptance Criteria:
-1. The system should retrieve property location information from collected property records.
-2. The system should standardise city and town names.
-3. The system should standardise postcode formats.
-4. The system should standardise property address information.
-5. The system should identify incomplete or inconsistent location information.
-6. The system should display the standardised property location information.
-"""
-
 import copy
 import re
 from typing import Any, Dict, List, Optional
@@ -50,7 +38,6 @@ CITY_ALIASES: Dict[str, str] = {
 
 KNOWN_CITIES = set(CITY_ALIASES.values())
 
-# Expected outward postcode prefix letters for major UK cities
 CITY_POSTCODE_PREFIXES: Dict[str, tuple] = {
     "Leicester": ("LE",),
     "Manchester": ("M",),
@@ -102,37 +89,18 @@ ADDRESS_ABBREVIATIONS: Dict[str, str] = {
 
 LOWERCASE_CONNECTORS = {"upon", "on", "under", "in", "by", "of", "the", "and"}
 
-# Full UK postcode (with or without space): e.g. LE1 7RH, SW1A 1AA, M1 1AE
-FULL_POSTCODE_RE = re.compile(
-    r"^([A-Za-z]{1,2}\d[A-Za-z\d]?)\s*(\d[A-Za-z]{2})$"
-)
-# Outward UK postcode district: e.g. LE1, WC1A, S10, M13
-OUTWARD_POSTCODE_RE = re.compile(
-    r"^([A-Za-z]{1,2}\d{1,2}[A-Za-z]?)$"
-)
-# Search patterns inside free-form location strings
-EMBEDDED_FULL_POSTCODE_RE = re.compile(
-    r"\b([A-Za-z]{1,2}\d[A-Za-z\d]?)\s*(\d[A-Za-z]{2})\b"
-)
-EMBEDDED_OUTWARD_POSTCODE_RE = re.compile(
-    r"\b([A-Za-z]{1,2}\d{1,2}[A-Za-z]?)\b"
-)
+FULL_POSTCODE_RE = re.compile(r"^([A-Za-z]{1,2}\d[A-Za-z\d]?)\s*(\d[A-Za-z]{2})$")
+OUTWARD_POSTCODE_RE = re.compile(r"^([A-Za-z]{1,2}\d{1,2}[A-Za-z]?)$")
+EMBEDDED_FULL_POSTCODE_RE = re.compile(r"\b([A-Za-z]{1,2}\d[A-Za-z\d]?)\s*(\d[A-Za-z]{2})\b")
+EMBEDDED_OUTWARD_POSTCODE_RE = re.compile(r"\b([A-Za-z]{1,2}\d{1,2}[A-Za-z]?)\b")
 
 
-def _is_missing_text(value: Any) -> bool:
-    if value is None or not isinstance(value, str):
-        return value is None or not isinstance(value, (str, int, float))
-    return value.strip().lower() in MISSING_TOKENS
-
-
-# --------------------------------------------------------------------------- AC1
 def retrieve_property_locations(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Retrieve location fields (location, address, city, postcode) from collected records."""
-    locations: List[Dict[str, Any]] = []
-    for index, record in enumerate(records):
-        if not isinstance(record, dict):
-            locations.append({
-                "index": index,
+    extracted_rows: List[Dict[str, Any]] = []
+    for row_idx, property_row in enumerate(records):
+        if not isinstance(property_row, dict):
+            extracted_rows.append({
+                "index": row_idx,
                 "property_id": None,
                 "raw_location": None,
                 "raw_address": None,
@@ -140,280 +108,277 @@ def retrieve_property_locations(records: List[Dict[str, Any]]) -> List[Dict[str,
                 "raw_postcode": None,
             })
             continue
-        locations.append({
-            "index": index,
-            "property_id": record.get("property_id") or None,
-            "raw_location": record.get("location"),
-            "raw_address": record.get("address"),
-            "raw_city": record.get("city"),
-            "raw_postcode": record.get("postcode"),
+        extracted_rows.append({
+            "index": row_idx,
+            "property_id": property_row.get("property_id") or None,
+            "raw_location": property_row.get("location"),
+            "raw_address": property_row.get("address"),
+            "raw_city": property_row.get("city"),
+            "raw_postcode": property_row.get("postcode"),
         })
-    return locations
+    return extracted_rows
 
 
-# --------------------------------------------------------------------------- AC2
 def standardise_city_or_town(value: Any) -> Optional[str]:
-    """Standardise city and town names using canonical aliases and title casing."""
     if value is None or not isinstance(value, str):
         return None
-    cleaned = re.sub(r"[^\w\s'\-]", " ", value)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    if not cleaned or cleaned.lower() in MISSING_TOKENS or not re.search(r"[A-Za-z]", cleaned):
+    sanitised_name = re.sub(r"[^\w\s'\-]", " ", value)
+    sanitised_name = re.sub(r"\s+", " ", sanitised_name).strip()
+    if not sanitised_name or sanitised_name.lower() in MISSING_TOKENS or not re.search(r"[A-Za-z]", sanitised_name):
         return None
 
-    alias = CITY_ALIASES.get(cleaned.lower())
-    if alias:
-        return alias
+    direct_alias = CITY_ALIASES.get(sanitised_name.lower())
+    if direct_alias:
+        return direct_alias
 
-    words = cleaned.split(" ")
-    formatted_words: List[str] = []
-    for idx, word in enumerate(words):
-        lw = word.lower()
-        if idx > 0 and lw in LOWERCASE_CONNECTORS:
-            formatted_words.append(lw)
+    # Keep connectors like 'upon' lowercase inside multi-word UK place names
+    name_tokens = sanitised_name.split(" ")
+    cased_tokens: List[str] = []
+    for word_pos, word_str in enumerate(name_tokens):
+        lower_word = word_str.lower()
+        if word_pos > 0 and lower_word in LOWERCASE_CONNECTORS:
+            cased_tokens.append(lower_word)
         else:
-            formatted_words.append(
-                "-".join(part[:1].upper() + part[1:].lower() for part in word.split("-"))
+            cased_tokens.append(
+                "-".join(sub[:1].upper() + sub[1:].lower() for sub in word_str.split("-"))
             )
-    result = " ".join(formatted_words)
-    return CITY_ALIASES.get(result.lower(), result)
+    joined_city = " ".join(cased_tokens)
+    return CITY_ALIASES.get(joined_city.lower(), joined_city)
 
 
-# --------------------------------------------------------------------------- AC3
 def standardise_postcode(value: Any) -> Optional[str]:
-    """Standardise full UK postcodes ('le17rh' -> 'LE1 7RH') or districts ('le1' -> 'LE1')."""
     if value is None or not isinstance(value, str):
         return None
-    cleaned = re.sub(r"[^A-Za-z0-9\s]", "", value).strip()
-    cleaned = re.sub(r"\s+", " ", cleaned)
-    if not cleaned or cleaned.lower() in MISSING_TOKENS:
+    alnum_code = re.sub(r"[^A-Za-z0-9\s]", "", value).strip()
+    alnum_code = re.sub(r"\s+", " ", alnum_code)
+    if not alnum_code or alnum_code.lower() in MISSING_TOKENS:
         return None
 
-    full_match = FULL_POSTCODE_RE.match(cleaned)
-    if full_match:
-        return f"{full_match.group(1).upper()} {full_match.group(2).upper()}"
+    full_hit = FULL_POSTCODE_RE.match(alnum_code)
+    if full_hit:
+        return f"{full_hit.group(1).upper()} {full_hit.group(2).upper()}"
 
-    outward_match = OUTWARD_POSTCODE_RE.match(cleaned)
-    if outward_match:
-        return outward_match.group(1).upper()
+    district_hit = OUTWARD_POSTCODE_RE.match(alnum_code)
+    if district_hit:
+        return district_hit.group(1).upper()
 
     return None
 
 
-# --------------------------------------------------------------------------- AC4
 def standardise_address(value: Any) -> Optional[str]:
-    """Standardise street address text (spacing, casing, and street abbreviations)."""
     if value is None or not isinstance(value, str):
         return None
-    cleaned = re.sub(r"\s+", " ", value).strip(" ,")
-    if not cleaned or cleaned.lower() in MISSING_TOKENS or not re.search(r"[A-Za-z]", cleaned):
+    trimmed_addr = re.sub(r"\s+", " ", value).strip(" ,")
+    if not trimmed_addr or trimmed_addr.lower() in MISSING_TOKENS or not re.search(r"[A-Za-z]", trimmed_addr):
         return None
 
-    segments: List[str] = []
-    for part in cleaned.split(","):
-        tokens = [t for t in part.strip().split(" ") if t]
-        std_tokens: List[str] = []
-        for token in tokens:
-            low = token.lower()
-            if low in ADDRESS_ABBREVIATIONS:
-                std_tokens.append(ADDRESS_ABBREVIATIONS[low])
-            elif re.match(r"^\d+[A-Za-z]$", token):
-                std_tokens.append(token[:-1] + token[-1].upper())
+    formatted_clauses: List[str] = []
+    for clause in trimmed_addr.split(","):
+        clause_words = [tok for tok in clause.strip().split(" ") if tok]
+        expanded_words: List[str] = []
+        for word_tok in clause_words:
+            lowered_tok = word_tok.lower()
+            if lowered_tok in ADDRESS_ABBREVIATIONS:
+                expanded_words.append(ADDRESS_ABBREVIATIONS[lowered_tok])
+            elif re.match(r"^\d+[A-Za-z]$", word_tok):
+                expanded_words.append(word_tok[:-1] + word_tok[-1].upper())
             else:
-                std_tokens.append(
-                    "-".join(p[:1].upper() + p[1:].lower() for p in token.split("-"))
+                expanded_words.append(
+                    "-".join(sub[:1].upper() + sub[1:].lower() for sub in word_tok.split("-"))
                 )
-        if std_tokens:
-            segments.append(" ".join(std_tokens))
-    return ", ".join(segments) if segments else None
+        if expanded_words:
+            formatted_clauses.append(" ".join(expanded_words))
+    return ", ".join(formatted_clauses) if formatted_clauses else None
 
 
-def _extract_components(record: Dict[str, Any]) -> Dict[str, Optional[str]]:
-    """Extract and standardise address, city, and postcode from a property record."""
-    raw_loc = str(record.get("location") or "").strip()
-    raw_addr = record.get("address") if record.get("address") not in (None, "") else record.get("area")
-    raw_city = record.get("city")
-    raw_pc = record.get("postcode")
-
-    std_pc = standardise_postcode(raw_pc) if isinstance(raw_pc, str) else None
-    remaining_loc = raw_loc
-
-    if not std_pc and raw_loc:
-        # Remove parentheses around postcodes like 'Leicester City Centre (LE1)'
-        unwrapped = re.sub(r"[()]", " ", raw_loc)
-        full_m = EMBEDDED_FULL_POSTCODE_RE.search(unwrapped)
-        if full_m:
-            std_pc = f"{full_m.group(1).upper()} {full_m.group(2).upper()}"
-            remaining_loc = (unwrapped[:full_m.start()] + " " + unwrapped[full_m.end():]).strip(" ,")
-        else:
-            out_m = EMBEDDED_OUTWARD_POSTCODE_RE.search(unwrapped)
-            if out_m:
-                std_pc = out_m.group(1).upper()
-                remaining_loc = (unwrapped[:out_m.start()] + " " + unwrapped[out_m.end():]).strip(" ,")
-            else:
-                remaining_loc = unwrapped.strip(" ,")
-
-    std_addr = standardise_address(raw_addr) if isinstance(raw_addr, str) else None
-    std_city = standardise_city_or_town(raw_city) if isinstance(raw_city, str) else None
-
-    if remaining_loc and remaining_loc.lower() not in MISSING_TOKENS:
-        parts = [p.strip() for p in remaining_loc.split(",") if p.strip()]
-        if len(parts) >= 2:
-            if not std_addr:
-                std_addr = standardise_address(", ".join(parts[:-1]))
-            if not std_city:
-                std_city = standardise_city_or_town(parts[-1])
-        elif len(parts) == 1:
-            part = parts[0]
-            # Check if single part contains a street number or street suffix -> address, else city/area
-            has_street_indicator = bool(re.search(r"\d", part)) or any(
-                tok.lower().rstrip(".") in ADDRESS_ABBREVIATIONS for tok in part.split()
-            )
-            if has_street_indicator and not std_addr:
-                std_addr = standardise_address(part)
-            elif not std_city:
-                # Match leading known city when followed by sub-area (e.g. 'London Central', 'Leicester City Centre')
-                words = part.split()
-                first_word_city = CITY_ALIASES.get(words[0].lower()) if words else None
-                if first_word_city and len(words) > 1 and part.lower() not in CITY_ALIASES:
-                    std_city = first_word_city
-                    if not std_addr:
-                        std_addr = standardise_address(" ".join(words[1:]))
-                else:
-                    std_city = standardise_city_or_town(part)
-
-    composed_parts = [p for p in (std_addr, std_city, std_pc) if p]
-    std_location = ", ".join(composed_parts[:2]) if std_addr and std_city else (
-        " ".join(p for p in (std_city or std_addr, std_pc) if p) or None
+def _parse_location_parts(property_row: Dict[str, Any]) -> Dict[str, Optional[str]]:
+    """Split a raw location or extracted columns into address/area, city, and postcode."""
+    loc_text = str(property_row.get("location") or "").strip()
+    addr_input = (
+        property_row.get("address")
+        if property_row.get("address") not in (None, "")
+        else property_row.get("area")
     )
-    if std_addr and std_city and std_pc:
-        std_location = f"{std_addr}, {std_city} {std_pc}"
+    city_input = property_row.get("city")
+    postcode_input = property_row.get("postcode")
+
+    norm_postcode = standardise_postcode(postcode_input) if isinstance(postcode_input, str) else None
+    residual_loc = loc_text
+
+    if not norm_postcode and loc_text:
+        unbracketed = re.sub(r"[()]", " ", loc_text)
+        full_hit = EMBEDDED_FULL_POSTCODE_RE.search(unbracketed)
+        if full_hit:
+            norm_postcode = f"{full_hit.group(1).upper()} {full_hit.group(2).upper()}"
+            residual_loc = (unbracketed[:full_hit.start()] + " " + unbracketed[full_hit.end():]).strip(" ,")
+        else:
+            out_hit = EMBEDDED_OUTWARD_POSTCODE_RE.search(unbracketed)
+            if out_hit:
+                norm_postcode = out_hit.group(1).upper()
+                residual_loc = (unbracketed[:out_hit.start()] + " " + unbracketed[out_hit.end():]).strip(" ,")
+            else:
+                residual_loc = unbracketed.strip(" ,")
+
+    norm_address = standardise_address(addr_input) if isinstance(addr_input, str) else None
+    norm_city = standardise_city_or_town(city_input) if isinstance(city_input, str) else None
+
+    if residual_loc and residual_loc.lower() not in MISSING_TOKENS:
+        comma_chunks = [chunk.strip() for chunk in residual_loc.split(",") if chunk.strip()]
+        if len(comma_chunks) >= 2:
+            if not norm_address:
+                norm_address = standardise_address(", ".join(comma_chunks[:-1]))
+            if not norm_city:
+                norm_city = standardise_city_or_town(comma_chunks[-1])
+        elif len(comma_chunks) == 1:
+            single_chunk = comma_chunks[0]
+            looks_like_street = bool(re.search(r"\d", single_chunk)) or any(
+                tok.lower().rstrip(".") in ADDRESS_ABBREVIATIONS for tok in single_chunk.split()
+            )
+            if looks_like_street and not norm_address:
+                norm_address = standardise_address(single_chunk)
+            elif not norm_city:
+                # Handle phrases like 'London Central' where the city comes before the neighbourhood
+                chunk_words = single_chunk.split()
+                leading_city = CITY_ALIASES.get(chunk_words[0].lower()) if chunk_words else None
+                if leading_city and len(chunk_words) > 1 and single_chunk.lower() not in CITY_ALIASES:
+                    norm_city = leading_city
+                    if not norm_address:
+                        norm_address = standardise_address(" ".join(chunk_words[1:]))
+                else:
+                    norm_city = standardise_city_or_town(single_chunk)
+
+    non_empty_parts = [seg for seg in (norm_address, norm_city, norm_postcode) if seg]
+    combined_location = (
+        ", ".join(non_empty_parts[:2])
+        if norm_address and norm_city
+        else (" ".join(seg for seg in (norm_city or norm_address, norm_postcode) if seg) or None)
+    )
+    if norm_address and norm_city and norm_postcode:
+        combined_location = f"{norm_address}, {norm_city} {norm_postcode}"
 
     return {
-        "standardised_address": std_addr,
-        "standardised_city": std_city,
-        "standardised_postcode": std_pc,
-        "standardised_location": std_location,
+        "standardised_address": norm_address,
+        "standardised_city": norm_city,
+        "standardised_postcode": norm_postcode,
+        "standardised_location": combined_location,
     }
 
 
 def standardise_location_record(record: Dict[str, Any]) -> Dict[str, Any]:
-    """Return a non-mutated copy of record with standardised address, city, postcode, and location."""
-    result = copy.deepcopy(record)
-    components = _extract_components(record)
-    result.update(components)
-    if components["standardised_location"]:
-        result["location"] = components["standardised_location"]
-    return result
+    updated_copy = copy.deepcopy(record)
+    parsed_parts = _parse_location_parts(record)
+    updated_copy.update(parsed_parts)
+    if parsed_parts["standardised_location"]:
+        updated_copy["location"] = parsed_parts["standardised_location"]
+    return updated_copy
 
 
 def standardise_location_records(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Standardise location information across a list of property records."""
-    return [standardise_location_record(r) for r in records if isinstance(r, dict)]
+    return [standardise_location_record(row) for row in records if isinstance(row, dict)]
 
 
-# --------------------------------------------------------------------------- AC5
-def _postcode_letters(postcode: str) -> str:
-    match = re.match(r"^([A-Z]{1,2})\d", postcode)
-    return match.group(1) if match else ""
+def _outward_area_letters(postcode_str: str) -> str:
+    area_hit = re.match(r"^([A-Z]{1,2})\d", postcode_str)
+    return area_hit.group(1) if area_hit else ""
 
 
 def identify_incomplete_or_inconsistent_locations(
     records: List[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-    """Identify records with missing, incomplete, or inconsistent location data."""
-    flagged: List[Dict[str, Any]] = []
-    for index, record in enumerate(records):
-        if not isinstance(record, dict):
-            flagged.append({
-                "index": index,
+    problem_locations: List[Dict[str, Any]] = []
+    for row_idx, property_row in enumerate(records):
+        if not isinstance(property_row, dict):
+            problem_locations.append({
+                "index": row_idx,
                 "property_id": None,
                 "raw_location": None,
                 "issues": ["record must be a dictionary"],
             })
             continue
 
-        issues: List[str] = []
-        raw_loc = record.get("location")
-        raw_city = record.get("city")
-        raw_pc = record.get("postcode")
-        raw_addr = record.get("address") if record.get("address") not in (None, "") else record.get("area")
-
-        has_any_input = any(
-            isinstance(v, str) and v.strip() and v.strip().lower() not in MISSING_TOKENS
-            for v in (raw_loc, raw_city, raw_pc, raw_addr)
+        row_problems: List[str] = []
+        loc_val = property_row.get("location")
+        city_val = property_row.get("city")
+        pc_val = property_row.get("postcode")
+        addr_val = (
+            property_row.get("address")
+            if property_row.get("address") not in (None, "")
+            else property_row.get("area")
         )
-        if not has_any_input:
-            issues.append("missing location information")
+
+        any_present = any(
+            isinstance(candidate, str) and candidate.strip() and candidate.strip().lower() not in MISSING_TOKENS
+            for candidate in (loc_val, city_val, pc_val, addr_val)
+        )
+        if not any_present:
+            row_problems.append("missing location information")
         else:
-            if isinstance(raw_loc, str) and raw_loc.strip() and not re.search(r"[A-Za-z]", raw_loc):
-                issues.append(f"location contains no letters ({raw_loc!r})")
+            if isinstance(loc_val, str) and loc_val.strip() and not re.search(r"[A-Za-z]", loc_val):
+                row_problems.append(f"location contains no letters ({loc_val!r})")
 
-            if isinstance(raw_pc, str) and raw_pc.strip() and raw_pc.strip().lower() not in MISSING_TOKENS:
-                if standardise_postcode(raw_pc) is None:
-                    issues.append(f"invalid postcode format ({raw_pc!r})")
+            if isinstance(pc_val, str) and pc_val.strip() and pc_val.strip().lower() not in MISSING_TOKENS:
+                if standardise_postcode(pc_val) is None:
+                    row_problems.append(f"invalid postcode format ({pc_val!r})")
 
-            components = _extract_components(record)
-            city = components["standardised_city"]
-            postcode = components["standardised_postcode"]
+            parsed_parts = _parse_location_parts(property_row)
+            resolved_city = parsed_parts["standardised_city"]
+            resolved_pc = parsed_parts["standardised_postcode"]
 
-            if not city:
-                issues.append("incomplete location: missing city or town")
+            if not resolved_city:
+                row_problems.append("incomplete location: missing city or town")
 
-            if city and postcode and city in CITY_POSTCODE_PREFIXES:
-                prefix = _postcode_letters(postcode)
-                if prefix and prefix not in CITY_POSTCODE_PREFIXES[city]:
-                    issues.append(
-                        f"inconsistent city and postcode ({city} vs {postcode})"
+            # Flag mismatches such as a Leicester 'LE' postcode attached to a London listing
+            if resolved_city and resolved_pc and resolved_city in CITY_POSTCODE_PREFIXES:
+                area_letters = _outward_area_letters(resolved_pc)
+                if area_letters and area_letters not in CITY_POSTCODE_PREFIXES[resolved_city]:
+                    row_problems.append(
+                        f"inconsistent city and postcode ({resolved_city} vs {resolved_pc})"
                     )
 
-        if issues:
-            flagged.append({
-                "index": index,
-                "property_id": record.get("property_id") or None,
-                "raw_location": raw_loc,
-                "issues": issues,
+        if row_problems:
+            problem_locations.append({
+                "index": row_idx,
+                "property_id": property_row.get("property_id") or None,
+                "raw_location": loc_val,
+                "issues": row_problems,
             })
-    return flagged
+    return problem_locations
 
 
-# --------------------------------------------------------------------------- AC6
 def display_standardised_locations(records: List[Dict[str, Any]]) -> str:
-    """Format standardised property location details into a readable display table."""
-    standardised = standardise_location_records(records)
-    lines = [
+    normalised_rows = standardise_location_records(records)
+    table_lines = [
         f"{'ID':<20} | {'City/Town':<20} | {'Postcode':<10} | {'Standardised Location'}",
         "-" * 85,
     ]
-    for rec in standardised:
-        pid = str(rec.get("property_id") or "NO ID")[:19]
-        city = str(rec.get("standardised_city") or "-")[:19]
-        pc = str(rec.get("standardised_postcode") or "-")[:9]
-        loc = str(rec.get("standardised_location") or "INCOMPLETE")
-        lines.append(f"{pid:<20} | {city:<20} | {pc:<10} | {loc}")
-    return "\n".join(lines)
+    for row in normalised_rows:
+        id_col = str(row.get("property_id") or "NO ID")[:19]
+        city_col = str(row.get("standardised_city") or "-")[:19]
+        pc_col = str(row.get("standardised_postcode") or "-")[:9]
+        loc_col = str(row.get("standardised_location") or "INCOMPLETE")
+        table_lines.append(f"{id_col:<20} | {city_col:<20} | {pc_col:<10} | {loc_col}")
+    return "\n".join(table_lines)
 
 
 def generate_location_standardisation_report(records: List[Dict[str, Any]]) -> str:
-    """Generate a full report displaying standardised locations and flagged location issues."""
-    issues = identify_incomplete_or_inconsistent_locations(records)
-    table = display_standardised_locations(records)
-    lines = [
+    flagged_issues = identify_incomplete_or_inconsistent_locations(records)
+    formatted_table = display_standardised_locations(records)
+    report_lines = [
         "=" * 85,
         "PROPERTY LOCATION STANDARDISATION REPORT (User Story 8)",
         "=" * 85,
         f"Total records evaluated        : {len(records)}",
-        f"Incomplete/inconsistent rows   : {len(issues)}",
+        f"Incomplete/inconsistent rows   : {len(flagged_issues)}",
         "-" * 85,
-        table,
+        formatted_table,
     ]
-    if issues:
-        lines.append("-" * 85)
-        lines.append("Flagged location issues:")
-        for item in issues:
-            lines.append(
-                f"    Row {item['index'] + 1} ({item['property_id'] or 'NO ID'}): "
-                + "; ".join(item["issues"])
+    if flagged_issues:
+        report_lines.append("-" * 85)
+        report_lines.append("Flagged location issues:")
+        for issue_row in flagged_issues:
+            report_lines.append(
+                f"    Row {issue_row['index'] + 1} ({issue_row['property_id'] or 'NO ID'}): "
+                + "; ".join(issue_row["issues"])
             )
-    lines.append("=" * 85)
-    return "\n".join(lines)
+    report_lines.append("=" * 85)
+    return "\n".join(report_lines)

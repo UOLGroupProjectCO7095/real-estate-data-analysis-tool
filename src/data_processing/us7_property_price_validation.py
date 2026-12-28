@@ -1,172 +1,152 @@
-"""
-User Story 7: Property Price Validation.
-
-Acceptance Criteria:
-1. The system should retrieve property prices from collected property records.
-2. The system should validate that property prices contain valid numerical values.
-3. The system should identify zero, negative, or invalid property prices.
-4. The system should identify unusually high or low property prices based on predefined validation rules.
-5. The system should flag invalid property prices for further review.
-6. The system should allow only valid property prices to be used in further analysis.
-"""
-
 import copy
-import math
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from .common import MISSING_TOKENS
+from .common import DECIMAL_TOKEN_RE, FieldParseError, MISSING_TOKENS, parse_decimal_strict, try_parse
 
 MIN_VALID_PRICE: float = 50.0
 MAX_VALID_PRICE: float = 50_000_000.0
 
 
-# --------------------------------------------------------------------------- AC1
 def retrieve_property_prices(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Retrieve raw property price entries from collected property records."""
-    retrieved: List[Dict[str, Any]] = []
-    for index, record in enumerate(records):
-        if isinstance(record, dict):
-            retrieved.append({
-                "index": index,
-                "property_id": record.get("property_id") or None,
-                "raw_price": record.get("price"),
+    price_snapshots: List[Dict[str, Any]] = []
+    for row_idx, property_row in enumerate(records):
+        if isinstance(property_row, dict):
+            price_snapshots.append({
+                "index": row_idx,
+                "property_id": property_row.get("property_id") or None,
+                "raw_price": property_row.get("price"),
             })
         else:
-            retrieved.append({
-                "index": index,
+            price_snapshots.append({
+                "index": row_idx,
                 "property_id": None,
                 "raw_price": None,
             })
-    return retrieved
+    return price_snapshots
 
 
-# --------------------------------------------------------------------------- AC2
-def parse_numerical_price(value: Any) -> Optional[float]:
-    """Parse a price into a finite float, or return None if not a valid numerical value."""
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        num = float(value)
-        return num if math.isfinite(num) else None
-    if not isinstance(value, str):
-        return None
+def _parse_price_strict(raw_val: Any) -> float:
+    if raw_val is None or isinstance(raw_val, bool):
+        raise FieldParseError("price", raw_val, "non-numeric type")
+    if isinstance(raw_val, (int, float)):
+        return round(parse_decimal_strict(raw_val, "price"), 2)
+    if not isinstance(raw_val, str):
+        raise FieldParseError("price", raw_val, "unsupported price object")
 
-    stripped = value.strip()
-    if stripped.lower() in MISSING_TOKENS:
-        return None
+    trimmed_input = raw_val.strip()
+    if trimmed_input.lower() in MISSING_TOKENS:
+        raise FieldParseError("price", raw_val, "missing price placeholder")
 
-    cleaned = stripped.lower()
-    cleaned = re.sub(r"^(?:gbp|usd|eur)\s*", "", cleaned)
-    cleaned = re.sub(r"[£$€,\s]", "", cleaned)
-    cleaned = re.sub(
+    # Strip currency markers and rent suffixes like 'pw' or 'pcm' before parsing
+    normalised_token = trimmed_input.lower()
+    normalised_token = re.sub(r"^(?:gbp|usd|eur)\s*", "", normalised_token)
+    normalised_token = re.sub(r"[£$€,\s]", "", normalised_token)
+    normalised_token = re.sub(
         r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$",
         "",
-        cleaned,
+        normalised_token,
     )
-    multiplier = 1.0
-    if cleaned.endswith("k"):
-        multiplier, cleaned = 1_000.0, cleaned[:-1]
-    elif cleaned.endswith("m"):
-        multiplier, cleaned = 1_000_000.0, cleaned[:-1]
+    scale_factor = 1.0
+    if normalised_token.endswith("k"):
+        scale_factor, normalised_token = 1_000.0, normalised_token[:-1]
+    elif normalised_token.endswith("m"):
+        scale_factor, normalised_token = 1_000_000.0, normalised_token[:-1]
 
-    try:
-        num = float(cleaned) * multiplier
-    except ValueError:
-        return None
-    return round(num, 2) if math.isfinite(num) else None
+    if not DECIMAL_TOKEN_RE.fullmatch(normalised_token):
+        raise FieldParseError("price", raw_val, "unrecognised price token")
+    return round(parse_decimal_strict(normalised_token, "price") * scale_factor, 2)
+
+
+def parse_numerical_price(value: Any) -> Optional[float]:
+    return try_parse(_parse_price_strict, value)
 
 
 def is_valid_numerical_price(value: Any) -> bool:
-    """Return True if the price represents a valid numerical value."""
     return parse_numerical_price(value) is not None
 
 
-# --------------------------------------------------------------------------- AC3
 def identify_invalid_prices(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Identify records with missing, non-numerical, zero, or negative property prices."""
-    invalid_entries: List[Dict[str, Any]] = []
-    for item in retrieve_property_prices(records):
-        raw = item["raw_price"]
-        is_missing = raw is None or (isinstance(raw, str) and raw.strip().lower() in MISSING_TOKENS)
-        if is_missing:
-            invalid_entries.append({
-                **item,
+    bad_price_rows: List[Dict[str, Any]] = []
+    for snapshot in retrieve_property_prices(records):
+        price_cell = snapshot["raw_price"]
+        missing_flag = price_cell is None or (
+            isinstance(price_cell, str) and price_cell.strip().lower() in MISSING_TOKENS
+        )
+        if missing_flag:
+            bad_price_rows.append({
+                **snapshot,
                 "parsed_price": None,
                 "reason": "missing price",
             })
             continue
 
-        num = parse_numerical_price(raw)
-        if num is None:
-            invalid_entries.append({
-                **item,
+        numeric_price = parse_numerical_price(price_cell)
+        if numeric_price is None:
+            bad_price_rows.append({
+                **snapshot,
                 "parsed_price": None,
-                "reason": f"non-numerical price ({raw!r})",
+                "reason": f"non-numerical price ({price_cell!r})",
             })
-        elif num == 0:
-            invalid_entries.append({
-                **item,
-                "parsed_price": num,
+        elif numeric_price == 0:
+            bad_price_rows.append({
+                **snapshot,
+                "parsed_price": numeric_price,
                 "reason": "zero price",
             })
-        elif num < 0:
-            invalid_entries.append({
-                **item,
-                "parsed_price": num,
-                "reason": f"negative price ({num})",
+        elif numeric_price < 0:
+            bad_price_rows.append({
+                **snapshot,
+                "parsed_price": numeric_price,
+                "reason": f"negative price ({numeric_price})",
             })
-    return invalid_entries
+    return bad_price_rows
 
 
-# --------------------------------------------------------------------------- AC4
 def identify_unusual_prices(
     records: List[Dict[str, Any]],
     min_price: float = MIN_VALID_PRICE,
     max_price: float = MAX_VALID_PRICE,
 ) -> List[Dict[str, Any]]:
-    """Identify positive numerical prices that are unusually low or unusually high."""
-    unusual_entries: List[Dict[str, Any]] = []
-    for item in retrieve_property_prices(records):
-        num = parse_numerical_price(item["raw_price"])
-        if num is None or num <= 0:
+    outlier_rows: List[Dict[str, Any]] = []
+    for snapshot in retrieve_property_prices(records):
+        numeric_price = parse_numerical_price(snapshot["raw_price"])
+        if numeric_price is None or numeric_price <= 0:
             continue
-        if num < min_price:
-            unusual_entries.append({
-                **item,
-                "parsed_price": num,
-                "reason": f"unusually low price ({num} < {min_price})",
+        if numeric_price < min_price:
+            outlier_rows.append({
+                **snapshot,
+                "parsed_price": numeric_price,
+                "reason": f"unusually low price ({numeric_price} < {min_price})",
             })
-        elif num > max_price:
-            unusual_entries.append({
-                **item,
-                "parsed_price": num,
-                "reason": f"unusually high price ({num} > {max_price})",
+        elif numeric_price > max_price:
+            outlier_rows.append({
+                **snapshot,
+                "parsed_price": numeric_price,
+                "reason": f"unusually high price ({numeric_price} > {max_price})",
             })
-    return unusual_entries
+    return outlier_rows
 
 
-# --------------------------------------------------------------------------- AC5
-def _diagnose_price(
-    raw_price: Any,
+def _assess_price_cell(
+    price_cell: Any,
     min_price: float = MIN_VALID_PRICE,
     max_price: float = MAX_VALID_PRICE,
 ) -> Tuple[bool, Optional[float], Optional[str]]:
-    """Return (is_valid, parsed_price, error_reason) for a single raw price."""
-    if raw_price is None or (isinstance(raw_price, str) and raw_price.strip().lower() in MISSING_TOKENS):
+    if price_cell is None or (isinstance(price_cell, str) and price_cell.strip().lower() in MISSING_TOKENS):
         return False, None, "missing price"
-    num = parse_numerical_price(raw_price)
-    if num is None:
-        return False, None, f"non-numerical price ({raw_price!r})"
-    if num == 0:
-        return False, num, "zero price"
-    if num < 0:
-        return False, num, f"negative price ({num})"
-    if num < min_price:
-        return False, num, f"unusually low price ({num} < {min_price})"
-    if num > max_price:
-        return False, num, f"unusually high price ({num} > {max_price})"
-    return True, num, None
+    numeric_price = parse_numerical_price(price_cell)
+    if numeric_price is None:
+        return False, None, f"non-numerical price ({price_cell!r})"
+    if numeric_price == 0:
+        return False, numeric_price, "zero price"
+    if numeric_price < 0:
+        return False, numeric_price, f"negative price ({numeric_price})"
+    if numeric_price < min_price:
+        return False, numeric_price, f"unusually low price ({numeric_price} < {min_price})"
+    if numeric_price > max_price:
+        return False, numeric_price, f"unusually high price ({numeric_price} > {max_price})"
+    return True, numeric_price, None
 
 
 def flag_invalid_prices(
@@ -174,11 +154,11 @@ def flag_invalid_prices(
     min_price: float = MIN_VALID_PRICE,
     max_price: float = MAX_VALID_PRICE,
 ) -> List[Dict[str, Any]]:
-    """Return copies of records annotated with price validation flags for review."""
-    flagged_output: List[Dict[str, Any]] = []
-    for record in records:
-        if not isinstance(record, dict):
-            flagged_output.append({
+    """Annotate a copy of each record with price review flags without mutating input."""
+    annotated_batch: List[Dict[str, Any]] = []
+    for property_row in records:
+        if not isinstance(property_row, dict):
+            annotated_batch.append({
                 "property_id": None,
                 "price_valid": False,
                 "validated_price": None,
@@ -187,54 +167,52 @@ def flag_invalid_prices(
             })
             continue
 
-        entry = copy.deepcopy(record)
-        is_valid, parsed, reason = _diagnose_price(
-            record.get("price"), min_price=min_price, max_price=max_price
+        row_copy = copy.deepcopy(property_row)
+        price_ok, parsed_amount, flag_note = _assess_price_cell(
+            property_row.get("price"), min_price=min_price, max_price=max_price
         )
-        entry["price_valid"] = is_valid
-        entry["validated_price"] = parsed if is_valid else None
-        entry["flagged_for_review"] = not is_valid
-        entry["price_flag_reason"] = reason
-        flagged_output.append(entry)
-    return flagged_output
+        row_copy["price_valid"] = price_ok
+        row_copy["validated_price"] = parsed_amount if price_ok else None
+        row_copy["flagged_for_review"] = not price_ok
+        row_copy["price_flag_reason"] = flag_note
+        annotated_batch.append(row_copy)
+    return annotated_batch
 
 
-# --------------------------------------------------------------------------- AC6
 def filter_valid_price_records(
     records: List[Dict[str, Any]],
     min_price: float = MIN_VALID_PRICE,
     max_price: float = MAX_VALID_PRICE,
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Allow only records with valid prices for analysis; return (valid_records, flagged_records)."""
-    valid_records: List[Dict[str, Any]] = []
-    flagged_records: List[Dict[str, Any]] = []
+    approved_rows: List[Dict[str, Any]] = []
+    review_queue: List[Dict[str, Any]] = []
 
-    for index, record in enumerate(records):
-        if not isinstance(record, dict):
-            flagged_records.append({
-                "index": index,
+    for row_idx, property_row in enumerate(records):
+        if not isinstance(property_row, dict):
+            review_queue.append({
+                "index": row_idx,
                 "property_id": None,
-                "record": record,
+                "record": property_row,
                 "reason": "record must be a dictionary",
             })
             continue
 
-        is_valid, parsed, reason = _diagnose_price(
-            record.get("price"), min_price=min_price, max_price=max_price
+        price_ok, parsed_amount, flag_note = _assess_price_cell(
+            property_row.get("price"), min_price=min_price, max_price=max_price
         )
-        if is_valid and parsed is not None:
-            clean_copy = copy.deepcopy(record)
-            clean_copy["price"] = parsed
-            valid_records.append(clean_copy)
+        if price_ok and parsed_amount is not None:
+            approved_copy = copy.deepcopy(property_row)
+            approved_copy["price"] = parsed_amount
+            approved_rows.append(approved_copy)
         else:
-            flagged_records.append({
-                "index": index,
-                "property_id": record.get("property_id") or None,
-                "record": copy.deepcopy(record),
-                "reason": reason,
+            review_queue.append({
+                "index": row_idx,
+                "property_id": property_row.get("property_id") or None,
+                "record": copy.deepcopy(property_row),
+                "reason": flag_note,
             })
 
-    return valid_records, flagged_records
+    return approved_rows, review_queue
 
 
 def generate_price_validation_report(
@@ -242,26 +220,28 @@ def generate_price_validation_report(
     min_price: float = MIN_VALID_PRICE,
     max_price: float = MAX_VALID_PRICE,
 ) -> str:
-    """Generate a summary report of property price validation results."""
-    valid, flagged = filter_valid_price_records(records, min_price=min_price, max_price=max_price)
-    unusual = identify_unusual_prices(records, min_price=min_price, max_price=max_price)
-    invalid = identify_invalid_prices(records)
+    approved_rows, review_queue = filter_valid_price_records(
+        records, min_price=min_price, max_price=max_price
+    )
+    outlier_rows = identify_unusual_prices(records, min_price=min_price, max_price=max_price)
+    bad_price_rows = identify_invalid_prices(records)
 
-    lines = [
+    report_lines = [
         "=" * 60,
         "PROPERTY PRICE VALIDATION REPORT (User Story 7)",
         "=" * 60,
         f"Total records evaluated : {len(records)}",
-        f"Valid price records     : {len(valid)}",
-        f"Invalid prices          : {len(invalid)}",
-        f"Unusual prices          : {len(unusual)}",
-        f"Flagged for review      : {len(flagged)}",
+        f"Valid price records     : {len(approved_rows)}",
+        f"Invalid prices          : {len(bad_price_rows)}",
+        f"Unusual prices          : {len(outlier_rows)}",
+        f"Flagged for review      : {len(review_queue)}",
     ]
-    if flagged:
-        lines.append("-" * 60)
-        for item in flagged:
-            lines.append(
-                f"Row {item['index'] + 1} ({item['property_id'] or 'NO ID'}): {item['reason']}"
+    if review_queue:
+        report_lines.append("-" * 60)
+        for flagged_entry in review_queue:
+            report_lines.append(
+                f"Row {flagged_entry['index'] + 1} "
+                f"({flagged_entry['property_id'] or 'NO ID'}): {flagged_entry['reason']}"
             )
-    lines.append("=" * 60)
-    return "\n".join(lines)
+    report_lines.append("=" * 60)
+    return "\n".join(report_lines)
