@@ -1,310 +1,316 @@
-"""
-User Story 4: Property Data Cleaning.
-
-Acceptance Criteria:
-1. The system should identify incorrect or unnecessary property information.
-2. The system should remove unwanted spaces and characters.
-3. The system should correct data where possible.
-4. The system should store the cleaned property records.
-"""
-
 import copy
-import math
 import os
 import re
 import statistics
 from typing import Any, Dict, List, Optional, Tuple
 
-from .common import DATA_DIR, MISSING_TOKENS, OPTIONAL_FIELDS, REQUIRED_FIELDS, SCHEMA_FIELDS, save_properties
+from .common import (
+    DATA_DIR,
+    DECIMAL_TOKEN_RE,
+    FieldParseError,
+    InvalidRecordBatchError,
+    MISSING_TOKENS,
+    OPTIONAL_FIELDS,
+    REQUIRED_FIELDS,
+    SCHEMA_FIELDS,
+    parse_decimal_strict,
+    save_properties,
+    try_parse,
+)
 
 CRITICAL_FIELDS = ["property_id", "property_type", "location", "price", "listing_url"]
 IMPUTABLE_FIELDS = ["bedrooms", "bathrooms"]
 DEFAULT_CLEANED_FILE = os.path.join(DATA_DIR, "cleaned_properties.csv")
-SQFT_TO_SQM = 0.09290304
+_SQFT_TO_SQM_FACTOR = 0.09290304
 
-# Characters stripped from general text fields (keeps letters, digits, spaces, hyphens, parentheses, commas, apostrophes)
-_UNWANTED_TEXT_CHARS = re.compile(r"[^\w\s\-(),'.]")
-_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f]")
+_DISALLOWED_TEXT_PATTERN = re.compile(r"[^\w\s\-(),'.]")
+_ASCII_CONTROL_PATTERN = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _parse_scaled_amount(raw_val: Any, field_name: str = "number") -> float:
+    if raw_val is None or isinstance(raw_val, bool) or not isinstance(raw_val, (int, float, str)):
+        raise FieldParseError(field_name, raw_val, "non-numeric input")
+    if isinstance(raw_val, (int, float)):
+        return parse_decimal_strict(raw_val, field_name)
+
+    raw_token = raw_val.strip().lower()
+    raw_token = re.sub(r"^(?:gbp|usd|eur)\s*", "", raw_token)
+    raw_token = re.sub(r"[£$€,\s]", "", raw_token)
+    raw_token = re.sub(
+        r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$",
+        "",
+        raw_token,
+    )
+    unit_scale = 1.0
+    if raw_token.endswith("k"):
+        unit_scale, raw_token = 1_000.0, raw_token[:-1]
+    elif raw_token.endswith("m"):
+        unit_scale, raw_token = 1_000_000.0, raw_token[:-1]
+
+    if not DECIMAL_TOKEN_RE.fullmatch(raw_token):
+        raise FieldParseError(field_name, raw_val, "unrecognised number format")
+    return parse_decimal_strict(raw_token, field_name) * unit_scale
+
+
+def _parse_area_strict(raw_val: Any, field_name: str = "area_sqm") -> float:
+    if raw_val is None or isinstance(raw_val, bool) or not isinstance(raw_val, (int, float, str)):
+        raise FieldParseError(field_name, raw_val, "non-numeric area")
+    if isinstance(raw_val, (int, float)):
+        return parse_decimal_strict(raw_val, field_name)
+
+    area_token = raw_val.strip().lower().replace(",", "")
+    if not area_token or area_token in MISSING_TOKENS:
+        raise FieldParseError(field_name, raw_val, "missing area value")
+
+    # Convert square-foot strings to square metres so downstream analytics gets consistent units
+    conversion_factor = 1.0
+    if re.search(r"(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", area_token):
+        conversion_factor = _SQFT_TO_SQM_FACTOR
+        area_token = re.sub(r"\s*(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", "", area_token).strip()
+    else:
+        area_token = re.sub(r"\s*(?:sq\.?\s*m\.?|sqm|m2|m²)$", "", area_token).strip()
+
+    if not DECIMAL_TOKEN_RE.fullmatch(area_token):
+        raise FieldParseError(field_name, raw_val, "unrecognised area format")
+    return parse_decimal_strict(area_token, field_name) * conversion_factor
 
 
 def parse_number(value: Any) -> Optional[float]:
-    """Parse '£450,000', '$1,200.50', '450k', '1.2m', 3 -> float. Returns None if not numeric."""
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        num = float(value)
-        return num if math.isfinite(num) else None
-    text = str(value).strip().lower()
-    text = re.sub(r"^(?:gbp|usd|eur)\s*", "", text)
-    text = re.sub(r"[£$€,\s]", "", text)
-    text = re.sub(r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$", "", text)
-    multiplier = 1.0
-    if text.endswith("k"):
-        multiplier, text = 1_000.0, text[:-1]
-    elif text.endswith("m"):
-        multiplier, text = 1_000_000.0, text[:-1]
-    try:
-        num = float(text) * multiplier
-        return num if math.isfinite(num) else None
-    except ValueError:
-        return None
+    return try_parse(_parse_scaled_amount, value, "number")
 
 
 def parse_area(value: Any) -> Optional[float]:
-    """Parse floor-area values such as 72.0, '72 sqm', '72 m²', '775 sq ft' into square metres."""
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        num = float(value)
-        return num if math.isfinite(num) else None
-    text = str(value).strip().lower().replace(",", "")
-    if not text or text in MISSING_TOKENS:
-        return None
-    multiplier = 1.0
-    if re.search(r"(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", text):
-        multiplier = SQFT_TO_SQM
-        text = re.sub(r"\s*(?:sq\.?\s*ft\.?|sqft|ft2|ft²)$", "", text)
-    else:
-        text = re.sub(r"\s*(?:sq\.?\s*m\.?|sqm|m2|m²)$", "", text)
-    try:
-        num = float(text.strip()) * multiplier
-        return num if math.isfinite(num) else None
-    except ValueError:
-        return None
+    return try_parse(_parse_area_strict, value, "area_sqm")
 
 
-# --------------------------------------------------------------------------- AC1
 def identify_incorrect_or_unnecessary_info(record: Dict[str, Any]) -> Dict[str, Any]:
-    """Identify incorrect values and unnecessary (non-schema) fields in a record.
-
-    Returns:
-        {
-            "incorrect_fields": {field: reason, ...},
-            "unnecessary_fields": [field, ...],
+    if not isinstance(record, dict):
+        return {
+            "incorrect_fields": {"record": "record must be a dictionary"},
+            "unnecessary_fields": [],
         }
-    """
-    incorrect: Dict[str, str] = {}
-    unnecessary: List[str] = [k for k in record if k not in SCHEMA_FIELDS]
 
-    for field in REQUIRED_FIELDS:
-        val = record.get(field)
-        if val is None or (isinstance(val, str) and val.strip().lower() in MISSING_TOKENS):
-            incorrect[field] = f"missing or placeholder value ({val!r})"
+    flagged_errors: Dict[str, str] = {}
+    extra_columns: List[str] = [col_key for col_key in record if col_key not in SCHEMA_FIELDS]
+
+    for req_col in REQUIRED_FIELDS:
+        raw_cell = record.get(req_col)
+        if raw_cell is None or (isinstance(raw_cell, str) and raw_cell.strip().lower() in MISSING_TOKENS):
+            flagged_errors[req_col] = f"missing or placeholder value ({raw_cell!r})"
             continue
 
-        if field == "price":
-            num = parse_number(val)
-            if num is None:
-                incorrect[field] = f"non-numeric price ({val!r})"
-            elif num <= 0:
-                incorrect[field] = f"non-positive price ({val!r})"
-        elif field == "bedrooms":
-            num = parse_number(val)
-            if num is None or num < 0 or not num.is_integer():
-                incorrect[field] = f"invalid bedrooms ({val!r})"
-        elif field == "bathrooms":
-            num = parse_number(val)
-            if num is None or num < 0:
-                incorrect[field] = f"invalid bathrooms ({val!r})"
+        if req_col == "price":
+            parsed_val = parse_number(raw_cell)
+            if parsed_val is None:
+                flagged_errors[req_col] = f"non-numeric price ({raw_cell!r})"
+            elif parsed_val <= 0:
+                flagged_errors[req_col] = f"non-positive price ({raw_cell!r})"
+        elif req_col == "bedrooms":
+            parsed_val = parse_number(raw_cell)
+            if parsed_val is None or parsed_val < 0 or not parsed_val.is_integer():
+                flagged_errors[req_col] = f"invalid bedrooms ({raw_cell!r})"
+        elif req_col == "bathrooms":
+            parsed_val = parse_number(raw_cell)
+            if parsed_val is None or parsed_val < 0:
+                flagged_errors[req_col] = f"invalid bathrooms ({raw_cell!r})"
 
-    for field in OPTIONAL_FIELDS:
-        if field not in record:
+    for opt_col in OPTIONAL_FIELDS:
+        if opt_col not in record:
             continue
-        val = record.get(field)
-        if val is None or (isinstance(val, str) and val.strip() == ""):
+        raw_cell = record.get(opt_col)
+        if raw_cell is None or (isinstance(raw_cell, str) and raw_cell.strip() == ""):
             continue
-        if isinstance(val, str) and val.strip().lower() in MISSING_TOKENS:
-            incorrect[field] = f"placeholder value ({val!r})"
+        if isinstance(raw_cell, str) and raw_cell.strip().lower() in MISSING_TOKENS:
+            flagged_errors[opt_col] = f"placeholder value ({raw_cell!r})"
             continue
-        area_num = parse_area(val)
-        if area_num is None or area_num <= 0:
-            incorrect[field] = f"invalid {field} ({val!r})"
+        parsed_sqm = parse_area(raw_cell)
+        if parsed_sqm is None or parsed_sqm <= 0:
+            flagged_errors[opt_col] = f"invalid {opt_col} ({raw_cell!r})"
 
     return {
-        "incorrect_fields": incorrect,
-        "unnecessary_fields": unnecessary,
+        "incorrect_fields": flagged_errors,
+        "unnecessary_fields": extra_columns,
     }
 
 
-# --------------------------------------------------------------------------- AC2
 def remove_unwanted_spaces_and_characters(record: Dict[str, Any]) -> Dict[str, Any]:
-    """Remove leading/trailing/repeated spaces, control chars, and unwanted symbols."""
-    cleaned: Dict[str, Any] = {}
-    for key, value in record.items():
-        if not isinstance(value, str):
-            cleaned[key] = value
+    if not isinstance(record, dict):
+        return {}
+    sanitised_row: Dict[str, Any] = {}
+    for col_key, cell_val in record.items():
+        if not isinstance(cell_val, str):
+            sanitised_row[col_key] = cell_val
             continue
-        text = re.sub(r"\s+", " ", value)
-        text = _CONTROL_CHARS.sub("", text).strip()
-        if key == "listing_url":
-            # Keep valid URL characters; just strip spaces inside/around URL
-            text = text.replace(" ", "")
-        elif key in ("price", "bedrooms", "bathrooms"):
-            # Strip currency symbols and commas; keep digits, dot, minus, k/m
-            if text.lower() not in MISSING_TOKENS:
-                text = re.sub(r"[£$€,]", "", text).strip()
-        elif key in OPTIONAL_FIELDS:
-            if text.lower() not in MISSING_TOKENS:
-                text = text.replace(",", "").strip()
-        elif key in ("property_id", "property_type", "location"):
-            if text.lower() not in MISSING_TOKENS:
-                text = _UNWANTED_TEXT_CHARS.sub("", text)
-                text = re.sub(r"\s+", " ", text).strip()
-        cleaned[key] = text
-    return cleaned
+        stripped_str = re.sub(r"\s+", " ", cell_val)
+        stripped_str = _ASCII_CONTROL_PATTERN.sub("", stripped_str).strip()
+        if col_key == "listing_url":
+            stripped_str = stripped_str.replace(" ", "")
+        elif col_key in ("price", "bedrooms", "bathrooms"):
+            if stripped_str.lower() not in MISSING_TOKENS:
+                stripped_str = re.sub(r"[£$€,]", "", stripped_str).strip()
+        elif col_key in OPTIONAL_FIELDS:
+            if stripped_str.lower() not in MISSING_TOKENS:
+                stripped_str = stripped_str.replace(",", "").strip()
+        elif col_key in ("property_id", "property_type", "location"):
+            if stripped_str.lower() not in MISSING_TOKENS:
+                stripped_str = _DISALLOWED_TEXT_PATTERN.sub("", stripped_str)
+                stripped_str = re.sub(r"\s+", " ", stripped_str).strip()
+        sanitised_row[col_key] = stripped_str
+    return sanitised_row
 
 
-# --------------------------------------------------------------------------- AC3
 def correct_property_data(record: Dict[str, Any]) -> Dict[str, Any]:
-    """Correct a single record where possible:
-    - Drop unnecessary non-schema fields while preserving optional floor-area columns.
-    - Replace placeholder tokens with None.
-    - Convert numeric fields to clean float/int (invalid/impossible values -> None).
-    """
-    cleaned = {k: record.get(k) for k in REQUIRED_FIELDS if k in record}
-    present_optional = [k for k in OPTIONAL_FIELDS if k in record]
-    for key in present_optional:
-        cleaned[key] = record.get(key)
+    if not isinstance(record, dict):
+        return {}
+    normalised_row = {col_key: record.get(col_key) for col_key in REQUIRED_FIELDS if col_key in record}
+    included_area_cols = [col_key for col_key in OPTIONAL_FIELDS if col_key in record]
+    for area_col in included_area_cols:
+        normalised_row[area_col] = record.get(area_col)
 
-    # Replace placeholders with None
-    for key, val in list(cleaned.items()):
-        if isinstance(val, str) and val.strip().lower() in MISSING_TOKENS:
-            cleaned[key] = None
+    for col_key, cell_val in list(normalised_row.items()):
+        if isinstance(cell_val, str) and cell_val.strip().lower() in MISSING_TOKENS:
+            normalised_row[col_key] = None
 
-    price = parse_number(cleaned.get("price"))
-    cleaned["price"] = round(price, 2) if price is not None and price > 0 else None
+    parsed_price = parse_number(normalised_row.get("price"))
+    normalised_row["price"] = round(parsed_price, 2) if parsed_price is not None and parsed_price > 0 else None
 
-    bedrooms = parse_number(cleaned.get("bedrooms"))
-    cleaned["bedrooms"] = (
-        int(bedrooms) if bedrooms is not None and bedrooms >= 0 and bedrooms.is_integer() else None
+    parsed_beds = parse_number(normalised_row.get("bedrooms"))
+    normalised_row["bedrooms"] = (
+        int(parsed_beds) if parsed_beds is not None and parsed_beds >= 0 and parsed_beds.is_integer() else None
     )
 
-    bathrooms = parse_number(cleaned.get("bathrooms"))
-    cleaned["bathrooms"] = float(bathrooms) if bathrooms is not None and bathrooms >= 0 else None
+    parsed_baths = parse_number(normalised_row.get("bathrooms"))
+    normalised_row["bathrooms"] = float(parsed_baths) if parsed_baths is not None and parsed_baths >= 0 else None
 
-    for area_field in present_optional:
-        area_val = parse_area(cleaned.get(area_field))
-        cleaned[area_field] = round(area_val, 2) if area_val is not None and area_val > 0 else None
+    for area_col in included_area_cols:
+        parsed_sqm = parse_area(normalised_row.get(area_col))
+        normalised_row[area_col] = round(parsed_sqm, 2) if parsed_sqm is not None and parsed_sqm > 0 else None
 
-    if "area_sqm" in cleaned and "floor_area" in cleaned:
-        if cleaned["area_sqm"] is None and cleaned["floor_area"] is not None:
-            cleaned["area_sqm"] = cleaned["floor_area"]
-        elif cleaned["floor_area"] is None and cleaned["area_sqm"] is not None:
-            cleaned["floor_area"] = cleaned["area_sqm"]
+    # Fill whichever area column is missing if the other one has a valid measurement
+    if "area_sqm" in normalised_row and "floor_area" in normalised_row:
+        if normalised_row["area_sqm"] is None and normalised_row["floor_area"] is not None:
+            normalised_row["area_sqm"] = normalised_row["floor_area"]
+        elif normalised_row["floor_area"] is None and normalised_row["area_sqm"] is not None:
+            normalised_row["floor_area"] = normalised_row["area_sqm"]
 
-    return cleaned
+    return normalised_row
 
 
 def impute_room_counts(records: List[Dict[str, Any]]) -> List[str]:
-    """Fill missing bedrooms/bathrooms in place with the dataset median. Returns a log."""
-    log: List[str] = []
-    for field in IMPUTABLE_FIELDS:
-        known = [r[field] for r in records if r.get(field) is not None]
-        if not known:
+    """Use the dataset median to fill missing bedroom or bathroom counts."""
+    imputation_notes: List[str] = []
+    for room_col in IMPUTABLE_FIELDS:
+        observed_counts = [row[room_col] for row in records if isinstance(row, dict) and row.get(room_col) is not None]
+        if not observed_counts:
             continue
-        median = statistics.median(known)
-        fill = int(round(median)) if field == "bedrooms" else float(median)
-        for r in records:
-            if r.get(field) is None:
-                r[field] = fill
-                log.append(f"{r.get('property_id') or 'NO ID'}: {field} filled with median {fill}")
-    return log
+        median_count = statistics.median(observed_counts)
+        imputed_val = int(round(median_count)) if room_col == "bedrooms" else float(median_count)
+        for row in records:
+            if isinstance(row, dict) and row.get(room_col) is None:
+                row[room_col] = imputed_val
+                imputation_notes.append(
+                    f"{row.get('property_id') or 'NO ID'}: {room_col} filled with median {imputed_val}"
+                )
+    return imputation_notes
 
 
 def clean_record(record: Dict[str, Any]) -> Dict[str, Any]:
-    """Run AC2 and AC3 on a copy of a single record."""
+    if not isinstance(record, dict):
+        return {}
     return correct_property_data(remove_unwanted_spaces_and_characters(copy.deepcopy(record)))
 
 
-def _is_plain_type_conversion(old: Any, new: Any) -> bool:
-    """True when a plain numeric string was only converted to a number (e.g. '2' -> 2)."""
+def _is_plain_type_conversion(prior_val: Any, updated_val: Any) -> bool:
     return (
-        isinstance(old, str)
-        and isinstance(new, (int, float))
-        and re.fullmatch(r"\d+(\.\d+)?", old) is not None
-        and float(old) == new
+        isinstance(prior_val, str)
+        and isinstance(updated_val, (int, float))
+        and re.fullmatch(r"\d+(\.\d+)?", prior_val) is not None
+        and float(prior_val) == updated_val
     )
 
 
 def clean_records(
     records: List[Dict[str, Any]],
 ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[str]]:
-    """Clean a dataset without modifying the input.
+    if not isinstance(records, list):
+        raise InvalidRecordBatchError("records must be provided as a list")
 
-    Returns (cleaned_records, removed_entries, log); removed = {index, record, reason}.
-    """
-    log: List[str] = []
-    cleaned_all: List[Dict[str, Any]] = []
-    for index, original in enumerate(records):
-        findings = identify_incorrect_or_unnecessary_info(original)
-        if findings["unnecessary_fields"]:
-            log.append(
-                f"Row {index + 1} ({original.get('property_id') or 'NO ID'}): "
-                f"removed unnecessary field(s): {', '.join(findings['unnecessary_fields'])}"
+    change_notes: List[str] = []
+    retained_rows: List[Dict[str, Any]] = []
+    dropped_entries: List[Dict[str, Any]] = []
+
+    for row_idx, raw_row in enumerate(records):
+        if not isinstance(raw_row, dict):
+            dropped_entries.append({
+                "index": row_idx,
+                "record": raw_row,
+                "reason": "record must be a dictionary",
+            })
+            continue
+
+        audit_info = identify_incorrect_or_unnecessary_info(raw_row)
+        if audit_info["unnecessary_fields"]:
+            change_notes.append(
+                f"Row {row_idx + 1} ({raw_row.get('property_id') or 'NO ID'}): "
+                f"removed unnecessary field(s): {', '.join(audit_info['unnecessary_fields'])}"
             )
-        cleaned = clean_record(original)
-        for key, new in cleaned.items():
-            old = original.get(key)
-            if old != new and not _is_plain_type_conversion(old, new):
-                log.append(
-                    f"Row {index + 1} ({cleaned.get('property_id') or 'NO ID'}): "
-                    f"{key} {old!r} -> {new!r}"
+        cleaned_row = clean_record(raw_row)
+        for col_key, updated_val in cleaned_row.items():
+            prior_val = raw_row.get(col_key)
+            if prior_val != updated_val and not _is_plain_type_conversion(prior_val, updated_val):
+                change_notes.append(
+                    f"Row {row_idx + 1} ({cleaned_row.get('property_id') or 'NO ID'}): "
+                    f"{col_key} {prior_val!r} -> {updated_val!r}"
                 )
-        cleaned_all.append(cleaned)
 
-    kept: List[Dict[str, Any]] = []
-    removed: List[Dict[str, Any]] = []
-    for index, record in enumerate(cleaned_all):
-        missing = [f for f in CRITICAL_FIELDS if record.get(f) is None]
-        if missing:
-            removed.append({
-                "index": index,
-                "record": records[index],
-                "reason": "missing critical field(s): " + ", ".join(missing),
+        missing_critical = [crit_col for crit_col in CRITICAL_FIELDS if cleaned_row.get(crit_col) is None]
+        if missing_critical:
+            dropped_entries.append({
+                "index": row_idx,
+                "record": raw_row,
+                "reason": "missing critical field(s): " + ", ".join(missing_critical),
             })
         else:
-            kept.append(record)
+            retained_rows.append(cleaned_row)
 
-    log.extend(impute_room_counts(kept))
-    return kept, removed, log
+    change_notes.extend(impute_room_counts(retained_rows))
+    return retained_rows, dropped_entries, change_notes
 
 
-# --------------------------------------------------------------------------- AC4
 def store_cleaned_records(
     records: List[Dict[str, Any]],
     output_path: Optional[str] = None,
 ) -> str:
-    """Store cleaned property records to a CSV file and return the file path."""
-    target = output_path or DEFAULT_CLEANED_FILE
-    fields = list(REQUIRED_FIELDS) + [
-        f for f in OPTIONAL_FIELDS
-        if any(isinstance(r, dict) and f in r for r in records)
+    destination_csv = output_path or DEFAULT_CLEANED_FILE
+    export_columns = list(REQUIRED_FIELDS) + [
+        opt_col for opt_col in OPTIONAL_FIELDS
+        if any(isinstance(row, dict) and opt_col in row for row in records)
     ]
-    return save_properties(records, target, fields=fields)
+    return save_properties(records, destination_csv, fields=export_columns)
 
 
 def generate_cleaning_report(records: List[Dict[str, Any]]) -> str:
-    kept, removed, log = clean_records(records)
-    lines = [
+    retained_rows, dropped_entries, change_notes = clean_records(records)
+    report_lines = [
         "=" * 60,
         "PROPERTY DATA CLEANING REPORT (User Story 4)",
         "=" * 60,
         f"Records in         : {len(records)}",
-        f"Records cleaned    : {len(kept)}",
-        f"Records removed    : {len(removed)}",
-        f"Changes made       : {len(log)}",
+        f"Records cleaned    : {len(retained_rows)}",
+        f"Records removed    : {len(dropped_entries)}",
+        f"Changes made       : {len(change_notes)}",
     ]
-    if removed:
-        lines.append("-" * 60)
-        lines.append("Removed records:")
-        for entry in removed:
-            lines.append(
-                f"    Row {entry['index'] + 1} "
-                f"({entry['record'].get('property_id') or 'NO ID'}): {entry['reason']}"
+    if dropped_entries:
+        report_lines.append("-" * 60)
+        report_lines.append("Removed records:")
+        for dropped in dropped_entries:
+            rec_id = dropped["record"].get("property_id") if isinstance(dropped["record"], dict) else None
+            report_lines.append(
+                f"    Row {dropped['index'] + 1} ({rec_id or 'NO ID'}): {dropped['reason']}"
             )
-    if log:
-        lines.append("-" * 60)
-        lines.append("Cleaning log:")
-        lines.extend(f"    {item}" for item in log)
-    lines.append("=" * 60)
-    return "\n".join(lines)
+    if change_notes:
+        report_lines.append("-" * 60)
+        report_lines.append("Cleaning log:")
+        report_lines.extend(f"    {note}" for note in change_notes)
+    report_lines.append("=" * 60)
+    return "\n".join(report_lines)
