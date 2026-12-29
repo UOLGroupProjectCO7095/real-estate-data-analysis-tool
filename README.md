@@ -5,7 +5,7 @@ CO7095 group project.
 
 | Module | Member | Location |
 |---|---|---|
-| Data Collection | 1 | `src/data_collection.py` |
+| Data Collection | 1 (Student ID 259053956) | `src/data_collection.py`, `259053956/test/` |
 | Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `tests/269045311/` |
 | Analytics | 3 | `src/analytics/` |
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
@@ -144,6 +144,18 @@ python main.py history-show <history_id>
 ```
 
 
+### Data Collection tests
+
+```powershell
+# Run all 76 Data Collection QA & User Story tests
+python -m unittest discover -s 259053956/test -v
+python -m pytest 259053956/test -q
+
+# Run module unit tests alongside Data Collection QA tests (PowerShell)
+python -m pytest (Get-ChildItem tests/test_*.py) 259053956/test -q
+```
+
+
 ## Analytics module
 
 The Analytics submenu is available from the main application using option 35.
@@ -204,6 +216,23 @@ python -m pytest 269041622/test --cov=src/properties --cov-branch --cov-report=t
 The Properties tests use a temporary CSV file, so they do not change `Data/properties.csv`.
 Three Pynguin tests are reported as `xfailed`. This is expected: they pass a value of the wrong type
 and check that an exception is raised.
+
+
+### Data Collection (`259053956/test/`)
+
+| Folder in `259053956/test/` | Technique |
+|---|---|
+| `blackbox/boundary_value_analysis` | Boundary value analysis & equivalence partitioning |
+| `blackbox/category_partition` | Category partition |
+| `blackbox/random_testing` | Seeded random testing, and pruned Pynguin random tests |
+| `whitebox/branch_and_statement_coverage` | Statement, branch & path coverage |
+| `whitebox/symbolic_execution` | Symbolic execution |
+| `whitebox/concolic_testing` | Concolic testing |
+| `user_stories` | Sprint 01–03 User Story acceptance tests (US1–US3 per sprint) |
+
+The Data Collection tests use temporary directories so they do not modify `Data/properties.csv` or `Data/data_sources.json`.
+Five pruned Pynguin tests are marked expected failure (`@unittest.expectedFailure` / `xfailed`) for wrong-type validation inputs.
+
 
 ## Project documents
 
