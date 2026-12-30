@@ -414,7 +414,7 @@ def process_pipeline_records(raw_source: Optional[Any] = None) -> Tuple[List[Dic
     return filter_valid_records(rows)
 
 def get_amberstudent_preferred_locations(city: Optional[str] = None) -> List[Dict[str, Any]]:
-    return AMBERSTUDENT_PREFERRED_LOCATIONS if not city else [z for z in AMBERSTUDENT_PREFERRED_LOCATIONS if z["city"].lower() == str(city).lower().strip()]
+    return AMBERSTUDENT_PREFERRED_LOCATIONS if not city else [z for z in AMBERSTUDENT_PREFERRED_LOCATIONS if z["city"].lower() == city.lower().strip()]
 
 def match_amberstudent_location(query: Any) -> Optional[Dict[str, Any]]:
     if not query or not isinstance(query, str):
@@ -504,10 +504,11 @@ def create_student_property_record(
     property_id: str = "PROP_STU_001", property_type: str = "ensuite", location: str = "Leicester LE1 (Near University & City Centre)",
     price: Any = 120.0, bedrooms: Any = 1, bathrooms: Any = 1, listing_url: str = "https://amberstudent.com/places/leicester-student-living", **overrides: Any,
 ) -> Dict[str, Any]:
+    norm_type = property_type.lower()
     rec: Dict[str, Any] = {
-        "property_id": str(property_id), "property_type": str(property_type).lower(), "location": str(location), "price": price, "bedrooms": bedrooms, "bathrooms": bathrooms, "listing_url": str(listing_url),
+        "property_id": property_id, "property_type": norm_type, "location": location, "price": price, "bedrooms": bedrooms, "bathrooms": bathrooms, "listing_url": listing_url,
         "student_preferred_location": f"{location} - Near University & City Centre", "affordable_rent": f"£{price}/week", "bills_included": "All-Inclusive: Electricity, Water, Heating, Wi-Fi",
-        "room_type": str(property_type), "safety_security": "24/7 CCTV & secure key-fob entry", "facilities": "Laundry, kitchen, gym, study rooms", "transport_accessibility": "5 mins walk to campus",
+        "room_type": property_type, "safety_security": "24/7 CCTV & secure key-fob entry", "facilities": "Laundry, kitchen, gym, study rooms", "transport_accessibility": "5 mins walk to campus",
         "contract_duration": "Flexible 44/51-week or semester", "flatmates": "Mixed or single-gender flats", "reviews_ratings": "4.7 / 5.0 student rating",
         "deposit_payment": "£150 refundable deposit, 3 instalments", "availability": "Available for September 2026",
     }
