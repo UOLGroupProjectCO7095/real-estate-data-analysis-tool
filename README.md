@@ -6,7 +6,7 @@ CO7095 group project.
 | Module | Member | Location |
 |---|---|---|
 | Data Collection | 1 (Student ID sja66) | `src/data_collection.py`, `sja66` |
-| Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `tests/269045311/` |
+| Data Processing | 2 (Student ID mvw2) | `src/data_processing/`, `mvw2/test/` |
 | Analytics | 3 (Student ID 259060099)| `src/analytics/` `tests/analytics/`|
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
 
@@ -80,7 +80,7 @@ python -m src.data_processing --file Data/properties.csv --story 9
 python -m src.data_processing
 
 # Run all 36 User Story tests (US1–US9) or the full 100-test QA suite with coverage
-python -m unittest discover -s tests/269045311/user_stories -p "test_*.py" -v
+python -m unittest discover -s mvw2/test/user_stories -p "test_*.py" -v
 python run_tests_with_coverage.py
 ```
 

@@ -1,13 +1,20 @@
 import csv
 from functools import wraps
 import os
+import sys
 import tempfile
 import unittest
 from typing import Any, Callable, Dict, List, Optional
 
-from src.data_collection import fetch_raw_collected_data, generate_mock_collected_properties
-from src.data_processing.__main__ import run_pipeline as execute_full_story_pipeline
-from src.data_processing.common import (
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+if __package__ in (None, ""):
+    __package__ = "src.data_processing"
+
+from ..data_collection import fetch_raw_collected_data, generate_mock_collected_properties
+from .__main__ import run_pipeline as execute_full_story_pipeline
+from .common import (
     DATA_DIR,
     DECIMAL_TOKEN_RE,
     DataProcessingError,
@@ -18,7 +25,7 @@ from src.data_processing.common import (
     parse_decimal_strict,
     try_parse,
 )
-from src.data_processing.data_cleaning import (
+from .data_cleaning import (
     compare_property_records,
     extract_details_from_url,
     format_comparison_table,
@@ -31,8 +38,8 @@ from src.data_processing.data_cleaning import (
     validate_property_record,
     validate_student_property_record,
 )
-from src.data_processing.property_search import generate_mock_member4_properties
-from src.data_processing.us1_property_record_validation import (
+from .property_search import generate_mock_member4_properties
+from .us1_property_record_validation import (
     generate_validation_report as build_us1_report,
     validate_area as check_us1_area,
     validate_listing_url as check_us1_url,
@@ -44,34 +51,34 @@ from src.data_processing.us1_property_record_validation import (
     validate_required_fields as check_us1_required,
     validate_room_count as check_us1_rooms,
 )
-from src.data_processing.us2_duplicate_property_detection import (
+from .us2_duplicate_property_detection import (
     find_duplicates as locate_us2_duplicates,
     generate_duplicate_report as build_us2_report,
     remove_duplicates as purge_us2_duplicates,
 )
-from src.data_processing.us3_missing_data_identification import (
+from .us3_missing_data_identification import (
     completeness_percentage as compute_us3_completeness,
     generate_missing_data_report as build_us3_report,
     identify_incomplete_records as find_us3_incomplete_rows,
     is_missing as is_us3_value_missing,
     missing_field_summary as tally_us3_missing_fields,
 )
-from src.data_processing.us4_property_data_cleaning import clean_records, generate_cleaning_report, store_cleaned_records
-from src.data_processing.us5_data_format_standardisation import (
+from .us4_property_data_cleaning import clean_records, generate_cleaning_report, store_cleaned_records
+from .us5_data_format_standardisation import (
     generate_standardisation_report,
     standardise_records,
     store_standardised_records,
 )
-from src.data_processing.us6_property_category_classification import (
+from .us6_property_category_classification import (
     generate_classification_report,
     identify_missing_or_unknown_categories,
 )
-from src.data_processing.us7_property_price_validation import filter_valid_price_records, generate_price_validation_report
-from src.data_processing.us8_property_location_standardisation import (
+from .us7_property_price_validation import filter_valid_price_records, generate_price_validation_report
+from .us8_property_location_standardisation import (
     generate_location_standardisation_report,
     standardise_location_records,
 )
-from src.data_processing.us9_processed_property_data_management import (
+from .us9_processed_property_data_management import (
     ProcessedPropertyManager,
     generate_data_management_report,
 )
@@ -614,26 +621,29 @@ def handle_run_data_processing_test_suites() -> None:
         )
         choice = _prompt("Select a test suite (1-6) [default: 1]: ", "1")
         loader, runner = unittest.TestLoader(), unittest.TextTestRunner(verbosity=2)
+        mvw2_dir = os.path.join(PROJECT_ROOT, "mvw2", "test")
+        fallback_dir = os.path.join(PROJECT_ROOT, "tests", "269045311")
+        test_root = mvw2_dir if os.path.isdir(mvw2_dir) else fallback_dir
         if choice == "1":
-            runner.run(loader.discover("tests/269045311/user_stories", pattern="test_us*.py"))
+            runner.run(loader.discover(os.path.join(test_root, "user_stories"), pattern="test_us*.py"))
         elif choice == "2":
             for sid, (lbl, _) in STORY_SUITE_LOOKUP.items():
                 print(f"    [{sid}] {lbl}")
             picked = _prompt("Select User Story (1-9) [default: 1]: ", "1")
             if picked in STORY_SUITE_LOOKUP:
-                runner.run(loader.discover("tests/269045311/user_stories", pattern=STORY_SUITE_LOOKUP[picked][1]))
+                runner.run(loader.discover(os.path.join(test_root, "user_stories"), pattern=STORY_SUITE_LOOKUP[picked][1]))
             else:
                 print("[!] Invalid story number. Please enter 1-9.")
         elif choice == "3":
             runner.run(unittest.TestSuite([
-                loader.discover("tests/269045311/black_box_Specification", pattern="test_*.py"),
-                loader.discover("tests/269045311/white_box", pattern="test_*.py"),
+                loader.discover(os.path.join(test_root, "black_box_Specification"), pattern="test_*.py"),
+                loader.discover(os.path.join(test_root, "white_box"), pattern="test_*.py"),
             ]))
         elif choice == "4":
             runner.run(unittest.TestSuite([
-                loader.discover("tests/269045311/black_box_random", pattern="test_*.py"),
-                loader.discover("tests/269045311/symbolic_execution", pattern="test_*.py"),
-                loader.discover("tests/269045311/concolic_testing", pattern="test_*.py"),
+                loader.discover(os.path.join(test_root, "black_box_random"), pattern="test_*.py"),
+                loader.discover(os.path.join(test_root, "symbolic_execution"), pattern="test_*.py"),
+                loader.discover(os.path.join(test_root, "concolic_testing"), pattern="test_*.py"),
             ]))
         elif choice == "5":
             import run_tests_with_coverage
@@ -697,3 +707,28 @@ DATA_PROCESSING_HANDLERS = {
     "15": _guarded_handler("Quality Test Suites")(handle_run_data_processing_test_suites),
     "16": _guarded_handler("Processing Summary")(handle_view_data_processing_summary_and_reports),
 }
+
+
+def run_data_processing_menu() -> None:
+    while True:
+        print(
+            "\n============================================================\n"
+            "       REAL ESTATE DATA PROCESSING MODULE (OPTIONS 1-16)\n"
+            "============================================================"
+            + DATA_PROCESSING_MENU
+            + "\n   0. Exit\n============================================================",
+            flush=True,
+        )
+        choice = _prompt("  Enter your choice (1-16, or 0 to exit): ")
+        if choice in ("0", "17", "exit", "q"):
+            print("\nExiting Data Processing Menu.")
+            break
+        handler = DATA_PROCESSING_HANDLERS.get(choice)
+        if handler:
+            handler()
+        else:
+            print("[!] Invalid option. Please select 1-16 (or 0 to exit).")
+
+
+if __name__ == "__main__":
+    run_data_processing_menu()
