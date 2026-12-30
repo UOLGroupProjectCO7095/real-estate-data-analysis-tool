@@ -15,6 +15,7 @@ ANALYTICS_TEST_CASES = [
     ("6", "US-06", "run_investment_opportunities"),
     ("7", "US-07", "run_market_visualisation"),
     ("8", "US-08", "run_analytical_report"),
+    ("9", "US-09", "run_data_validation"),
 ]
 
 
@@ -30,7 +31,7 @@ def test_analytics_menu_runs_each_user_story(
     monkeypatch, capsys, option, user_story, function_name
 ):
     calls = []
-    choices = iter([option, "9"])
+    choices = iter([option, "10"])
 
     monkeypatch.setattr(
         "builtins.input",
@@ -59,7 +60,7 @@ def test_analytics_menu_runs_each_user_story(
 def test_analytics_menu_handles_missing_dataset_for_each_user_story(
     monkeypatch, capsys, option, user_story, function_name
 ):
-    choices = iter([option, "9"])
+    choices = iter([option, "10"])
 
     monkeypatch.setattr(
         "builtins.input",
@@ -84,7 +85,7 @@ def test_analytics_menu_handles_missing_dataset_for_each_user_story(
 
 
 def test_analytics_menu_displays_all_user_stories(capsys, monkeypatch):
-    choices = iter(["9"])
+    choices = iter(["10"])
 
     monkeypatch.setattr(
         "builtins.input",

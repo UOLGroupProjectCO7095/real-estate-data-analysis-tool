@@ -17,20 +17,7 @@ from src.analytics.location_comparison import (
 
 
 def run_market_visualisation(csv_path=PROCESSED_PROPERTIES_FILE):
-    """Load processed properties and visualise market prices by location.
-
-    Uses the processed property dataset and generates separate charts
-    for average sale prices and average weekly rental prices.
-
-    Locations without valid prices are excluded from the relevant chart.
-    If insufficient data is available, an informative message is shown.
-
-    Args:
-        csv_path: Path to the processed properties CSV file.
-
-    Returns:
-        dict: Average sale and rental prices grouped by location.
-    """
+    """Load processed properties and visualise market prices by location."""
 
     print("\nPROPERTY MARKET DATA VISUALISATION (US-07)")
     print("=" * 60)
@@ -38,7 +25,16 @@ def run_market_visualisation(csv_path=PROCESSED_PROPERTIES_FILE):
     properties = load_processed_properties(csv_path)
 
     if not properties:
-        print("No property data available for visualisation.")
+        import csv
+
+        with open(csv_path, "r", encoding="utf-8-sig", newline="") as file:
+            total_records = sum(1 for _ in csv.DictReader(file))
+
+        if total_records == 0:
+            print("No property data available for visualisation.")
+        else:
+            print("No valid market price data available for visualisation.")
+
         return {}
 
     results = calculate_location_averages(properties)
@@ -47,7 +43,10 @@ def run_market_visualisation(csv_path=PROCESSED_PROPERTIES_FILE):
         print("No valid market price data available for visualisation.")
         return {}
 
-    display_location_comparison(results, title="PROPERTY MARKET DATA SUMMARY (US-07)")
+    display_location_comparison(
+        results,
+        title="PROPERTY MARKET DATA SUMMARY (US-07)"
+    )
     display_location_charts(results)
 
     return results

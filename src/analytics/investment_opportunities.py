@@ -2,8 +2,10 @@
 
 import math
 from collections import defaultdict
-
-from src.analytics.average_price import _parse_valid_price
+from src.analytics.average_price import (
+    _parse_valid_price,
+    load_processed_properties,
+)
 from src.analytics.rental_yield import calculate_gross_rental_yield
 
 
@@ -241,18 +243,8 @@ def display_investment_opportunities(
 
 
 def load_investment_data():
-    """Load processed property records from the CSV dataset."""
-
-    import csv
-    from pathlib import Path
-
-    data_file = Path("Data/processed_properties.csv")
-
-    if not data_file.exists():
-        raise FileNotFoundError(f"Dataset not found: {data_file}")
-
-    with data_file.open("r", encoding="utf-8-sig", newline="") as file:
-        return list(csv.DictReader(file))
+    """Load property records using shared analytics validation."""
+    return load_processed_properties()
 
 
 def run_investment_opportunities():

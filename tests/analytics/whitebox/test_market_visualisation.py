@@ -113,7 +113,16 @@ def test_market_visualisation_returns_calculated_results():
     assert result is expected_results
 
 
-def test_market_visualisation_skips_display_when_no_properties(capsys):
+def test_market_visualisation_skips_display_when_no_properties(
+    tmp_path, capsys
+):
+    csv_file = tmp_path / "properties.csv"
+
+    csv_file.write_text(
+        "property_id,location,price,listing_type\n",
+        encoding="utf-8",
+    )
+
     with patch(
         "src.analytics.market_visualisation.load_processed_properties",
         return_value=[],
@@ -123,7 +132,7 @@ def test_market_visualisation_skips_display_when_no_properties(capsys):
         "src.analytics.market_visualisation.display_location_charts"
     ) as mock_charts:
 
-        result = run_market_visualisation()
+        result = run_market_visualisation(csv_file)
 
     output = capsys.readouterr().out
 
