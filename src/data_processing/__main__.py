@@ -1,17 +1,39 @@
 import argparse
+import os
+import sys
 
-from .common import DEFAULT_DATA_FILE, OPTIONAL_FIELDS, OUTPUT_FILE, REQUIRED_FIELDS, load_properties, save_properties
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+if __package__ in (None, ""):
+    __package__ = "src.data_processing"
+
+from .common import (
+    DEFAULT_DATA_FILE,
+    OPTIONAL_FIELDS,
+    OUTPUT_FILE,
+    REQUIRED_FIELDS,
+    load_properties,
+    save_properties,
+)
 from .us1_property_record_validation import generate_validation_report, validate_records
 from .us2_duplicate_property_detection import generate_duplicate_report, remove_duplicates
 from .us3_missing_data_identification import generate_missing_data_report
-from .us4_property_data_cleaning import clean_records, generate_cleaning_report, store_cleaned_records
+from .us4_property_data_cleaning import (
+    clean_records,
+    generate_cleaning_report,
+    store_cleaned_records,
+)
 from .us5_data_format_standardisation import (
     generate_standardisation_report,
     standardise_records,
     store_standardised_records,
 )
 from .us6_property_category_classification import classify_records, generate_classification_report
-from .us7_property_price_validation import filter_valid_price_records, generate_price_validation_report
+from .us7_property_price_validation import (
+    filter_valid_price_records,
+    generate_price_validation_report,
+)
 from .us8_property_location_standardisation import (
     generate_location_standardisation_report,
     standardise_location_records,

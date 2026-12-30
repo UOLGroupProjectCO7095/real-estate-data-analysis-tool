@@ -7,7 +7,9 @@ import sys
 import trace
 import unittest
 
-sys.path.insert(0, os.path.abspath("."))
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 import src.data_processing.data_cleaning as target_mod
 
 def main():
@@ -18,13 +20,16 @@ def main():
     def execute_all_suites():
         importlib.reload(target_mod)
         loader = unittest.TestLoader()
+        mvw2_dir = os.path.join(PROJECT_ROOT, "mvw2", "test")
+        fallback_dir = os.path.join(PROJECT_ROOT, "tests", "269045311")
+        base_dir = mvw2_dir if os.path.isdir(mvw2_dir) else fallback_dir
         subdirs = [
-            "tests/269045311/user_stories",
-            "tests/269045311/black_box_Specification",
-            "tests/269045311/white_box",
-            "tests/269045311/black_box_random",
-            "tests/269045311/symbolic_execution",
-            "tests/269045311/concolic_testing",
+            os.path.join(base_dir, "user_stories"),
+            os.path.join(base_dir, "black_box_Specification"),
+            os.path.join(base_dir, "white_box"),
+            os.path.join(base_dir, "black_box_random"),
+            os.path.join(base_dir, "symbolic_execution"),
+            os.path.join(base_dir, "concolic_testing"),
         ]
         suite = unittest.TestSuite([
             loader.discover(d, pattern="test_*.py") for d in subdirs if os.path.isdir(d)
@@ -39,7 +44,11 @@ def main():
     print(f"Failures: {len(result.failures)}")
     print(f"Errors: {len(result.errors)}")
     print(f"Passed: {result.testsRun - len(result.failures) - len(result.errors)}")
-    pass_rate = ((result.testsRun - len(result.failures) - len(result.errors)) / result.testsRun) * 100
+    pass_rate = (
+        ((result.testsRun - len(result.failures) - len(result.errors)) / result.testsRun) * 100
+        if result.testsRun
+        else 0.0
+    )
     print(f"Pass Rate: {pass_rate:.1f}%")
     print("=" * 70)
 
