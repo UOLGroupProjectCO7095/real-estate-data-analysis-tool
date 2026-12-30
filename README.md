@@ -169,8 +169,9 @@ The Analytics submenu is available from the main application using option 35.
 | US-05: Property Price Comparison Across Locations | 5 | `src/analytics/location_comparison.py` | Compare average sale prices and weekly rental prices across multiple selected locations, displaying results in a table and separate bar charts. |
 | US-06: Investment Opportunity Identification | 6 | `src/analytics/investment_opportunities.py` | Identify potentially attractive investment opportunities using maximum purchase price and minimum estimated gross rental yield criteria. Display qualifying opportunities with reasons. |
 | US-07: Property Market Data Visualisation | 7 | `src/analytics/market_visualisation.py` | Generate separate bar charts for average sale prices and weekly rental prices across available locations, using the processed dataset and handling missing or insufficient data. |
+| US-08: Analytical Report Generation | 8 | `src/analytics/analytical_report.py` | Generate analytical reports containing average property prices, price-per-square-metre statistics and optional property comparisons. Supports TXT and CSV exports. |
 
-Select option 8 to return to the main menu.
+Select option 9 to return to the main menu.
 
 Sale prices and weekly rental prices are compared separately because they use different units.
 
@@ -181,6 +182,8 @@ US-05 groups properties by their location values and calculates average sale and
 US-06 evaluates comparable properties by matching exact location, property type and accommodation category. It calculates average sale price and average weekly rent for each group, then estimates gross rental yield using annualised rental income. The maximum purchase price is applied to the group's average sale price. Only groups meeting both investment criteria are displayed, with explanations for why they qualify. Residential and Student Accommodation listings are evaluated separately. Results are estimates based on comparable listings, not guaranteed investment returns. Groups without valid comparable Sale and Rental data are excluded.
 
 US-07 generates separate market visualisations for average sale prices and average weekly rental prices across all available locations in `Data/processed_properties.csv`. It displays a market summary table alongside the charts. Locations without valid prices for a listing type are excluded from the corresponding chart. If no valid market price data is available, an informative message is displayed instead of generating empty charts.
+
+US-08 generates analytical reports using the processed property dataset. Reports include average sale prices and weekly rental prices, individual price-per-square-metre calculations, and summary statistics showing the number of properties analysed, average, highest and lowest values. Users can optionally include a comparison between selected properties. Reports can be exported in TXT or CSV format and are saved in the `Reports/` directory. Missing or insufficient data is handled gracefully.
 
 The Analytics features are accessed through `src/analytics/analytics_menu.py`.
 

@@ -8,6 +8,7 @@ from src.analytics.rental_yield import run_rental_yield_analysis
 from src.analytics.location_comparison import run_location_comparison
 from src.analytics.investment_opportunities import run_investment_opportunities
 from src.analytics.market_visualisation import run_market_visualisation
+from src.analytics.analytical_report import run_analytical_report
 
 
 ANALYTICS_FEATURES = {
@@ -18,6 +19,7 @@ ANALYTICS_FEATURES = {
     "5": ("Property Price Comparison Across Locations (US-05)", "run_location_comparison"),
     "6": ("Investment Opportunity Identification (US-06)", "run_investment_opportunities"),
     "7": ("Property Market Data Visualisation (US-07)", "run_market_visualisation"),
+    "8": ("Analytical Report Generation (US-08)", "run_analytical_report"),
 }
 
 
