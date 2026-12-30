@@ -7,7 +7,7 @@ CO7095 group project.
 |---|---|---|
 | Data Collection | 1 (Student ID 259053956) | `src/data_collection.py`, `259053956/test/` |
 | Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `tests/269045311/` |
-| Analytics | 3 | `src/analytics/` |
+| Analytics | 3 (Student ID 259060099)| `src/analytics/` `tests/analytics/`|
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
 
 ## Setup in PyCharm
@@ -168,8 +168,9 @@ The Analytics submenu is available from the main application using option 35.
 | US-04: Gross Rental Yield | 4 | `src/analytics/rental_yield.py` | Calculate gross rental yield using property sale prices and annualised rental income. |
 | US-05: Property Price Comparison Across Locations | 5 | `src/analytics/location_comparison.py` | Compare average sale prices and weekly rental prices across multiple selected locations, displaying results in a table and separate bar charts. |
 | US-06: Investment Opportunity Identification | 6 | `src/analytics/investment_opportunities.py` | Identify potentially attractive investment opportunities using maximum purchase price and minimum estimated gross rental yield criteria. Display qualifying opportunities with reasons. |
+| US-07: Property Market Data Visualisation | 7 | `src/analytics/market_visualisation.py` | Generate separate bar charts for average sale prices and weekly rental prices across available locations, using the processed dataset and handling missing or insufficient data. |
 
-Select option 7 to return to the main menu.
+Select option 8 to return to the main menu.
 
 Sale prices and weekly rental prices are compared separately because they use different units.
 
@@ -178,6 +179,8 @@ US-02 requires valid floor-area measurements (`area_sqm`) in `Data/processed_pro
 US-05 groups properties by their location values and calculates average sale and rental prices independently. Locations without valid prices for a listing type display `N/A`.
 
 US-06 evaluates comparable properties by matching exact location, property type and accommodation category. It calculates average sale price and average weekly rent for each group, then estimates gross rental yield using annualised rental income. The maximum purchase price is applied to the group's average sale price. Only groups meeting both investment criteria are displayed, with explanations for why they qualify. Residential and Student Accommodation listings are evaluated separately. Results are estimates based on comparable listings, not guaranteed investment returns. Groups without valid comparable Sale and Rental data are excluded.
+
+US-07 generates separate market visualisations for average sale prices and average weekly rental prices across all available locations in `Data/processed_properties.csv`. It displays a market summary table alongside the charts. Locations without valid prices for a listing type are excluded from the corresponding chart. If no valid market price data is available, an informative message is displayed instead of generating empty charts.
 
 The Analytics features are accessed through `src/analytics/analytics_menu.py`.
 
