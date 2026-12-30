@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: sja66/test/whitebox/branch_and_statement_coverage/test_white_box_coverage.py
 # Purpose: White-Box Test Suite (Statement, Branch & Path Coverage)
-#          targeting internal decision branches across Sprints 01-03 (Student ID: sja66).
+#          targeting internal decision branches across Sprints 01-03 (Student User ID: sja66).
 # ==============================================================================
 
 """

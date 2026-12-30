@@ -4,7 +4,7 @@
 #          (Property Data Source Management: add, display, update, remove).
 # ==============================================================================
 
-"""Sprint 01 User Story 1 Tests (Student ID: sja66)."""
+"""Sprint 01 User Story 1 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path

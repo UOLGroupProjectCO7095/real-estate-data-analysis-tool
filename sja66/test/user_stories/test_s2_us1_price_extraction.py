@@ -4,7 +4,7 @@
 #          (Property Price Extraction: identify, extract, store, flag invalid/missing).
 # ==============================================================================
 
-"""Sprint 02 User Story 1 Tests (Student ID: sja66)."""
+"""Sprint 02 User Story 1 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path

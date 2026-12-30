@@ -4,7 +4,7 @@
 #          (Collection Error Handling: detect, clear errors, log failures, retry).
 # ==============================================================================
 
-"""Sprint 03 User Story 2 Tests (Student ID: sja66)."""
+"""Sprint 03 User Story 2 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path
