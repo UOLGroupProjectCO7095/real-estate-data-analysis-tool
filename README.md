@@ -78,10 +78,10 @@ Shared schema constants, strict decimal parsing, atomic CSV persistence, and str
 ### Data Processing CLI commands
 
 ```powershell
-# Launch the standalone Data Processing interactive menu (Options 1–16)
+# Launch the standalone Data Processing menu (Options 1–16)
 python src/data_processing/data_processing_menu.py
 
-# Run the full 9-User-Story pipeline.
+# Run the 9-User-Story
 python -m src.data_processing --pipeline
 
 # Sprint 01: Record Validation, Duplicate Detection & Missing Data Identification
@@ -99,7 +99,7 @@ python -m src.data_processing --story 7
 python -m src.data_processing --story 8
 python -m src.data_processing --story 9
 
-# Run on a specific CSV file or launch the interactive User Story runner (1–9)
+# Run on a specific CSV file or launch the User Story runner (1–9)
 python -m src.data_processing --file Data/properties.csv --story 9
 python -m src.data_processing
 ```
