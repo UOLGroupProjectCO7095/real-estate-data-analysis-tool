@@ -42,6 +42,8 @@ from .investment_opportunities import (
 
 from .market_visualisation import run_market_visualisation
 
+from .analytical_report import run_analytical_report
+
 __all__ = [
     "calculate_average_prices",
     "display_average_prices",
@@ -65,4 +67,5 @@ __all__ = [
     "load_investment_data",
     "run_investment_opportunities",
     "run_market_visualisation",
+    "run_analytical_report",
 ]
