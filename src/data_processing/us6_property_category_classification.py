@@ -1,171 +1,181 @@
-"""
-User Story 6: Property Category Classification.
-
-Assigns each property a category, listing type, price band and size band.
-"""
-
 import copy
-import math
 import re
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
-from .common import RENT_SALE_THRESHOLD
+from .common import DECIMAL_TOKEN_RE, RENT_SALE_THRESHOLD, parse_decimal_strict, try_parse
 from .us5_data_format_standardisation import PROPERTY_TYPE_SYNONYMS
 
 UNCLASSIFIED = "Unclassified"
 
 CATEGORY_GROUPS: Dict[str, tuple] = {
-    "Residential": ("apartment", "flat", "house", "condo", "townhouse", "villa", "duplex", "detached",
-                    "semi-detached", "terraced", "bungalow", "cottage", "penthouse"),
+    "Residential": (
+        "apartment", "flat", "house", "condo", "townhouse", "villa", "duplex", "detached",
+        "semi-detached", "terraced", "bungalow", "cottage", "penthouse",
+    ),
     "Student Accommodation": ("studio", "ensuite", "non-ensuite", "shared-room"),
     "Commercial": ("office", "retail", "shop", "warehouse", "industrial"),
     "Land": ("land", "plot"),
 }
-CATEGORY_BY_TYPE: Dict[str, str] = {t: cat for cat, types in CATEGORY_GROUPS.items() for t in types}
+CATEGORY_BY_TYPE: Dict[str, str] = {
+    prop_type: group_label
+    for group_label, group_types in CATEGORY_GROUPS.items()
+    for prop_type in group_types
+}
 
-# (upper limit, exclusive) -> label
+# Exclusive upper thresholds for weekly rent and sale price bands
 RENT_BANDS = [(120.0, "Budget"), (180.0 + 1e-9, "Mid-range"), (float("inf"), "Premium")]
-SALE_BANDS = [(200_000.0, "Budget"), (500_000.0 + 1e-9, "Mid-range"),
-              (1_000_000.0, "Premium"), (float("inf"), "Luxury")]
+SALE_BANDS = [
+    (200_000.0, "Budget"),
+    (500_000.0 + 1e-9, "Mid-range"),
+    (1_000_000.0, "Premium"),
+    (float("inf"), "Luxury"),
+]
 
 
-def _to_float(value: Any) -> Optional[float]:
-    if value is None or isinstance(value, bool):
+def _parse_numeric_field(raw_val: Any) -> Optional[float]:
+    if raw_val is None or isinstance(raw_val, bool):
         return None
-    if isinstance(value, (int, float)):
-        num = float(value)
-        return num if math.isfinite(num) else None
-    text = str(value).strip().lower()
-    text = re.sub(r"^(?:gbp|usd|eur)\s*", "", text)
-    text = re.sub(r"[£$€,\s]", "", text)
-    text = re.sub(r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$", "", text)
-    multiplier = 1.0
-    if text.endswith("k"):
-        multiplier, text = 1_000.0, text[:-1]
-    elif text.endswith("m"):
-        multiplier, text = 1_000_000.0, text[:-1]
-    try:
-        num = float(text) * multiplier
-        return num if math.isfinite(num) else None
-    except ValueError:
+    if isinstance(raw_val, (int, float)):
+        return try_parse(parse_decimal_strict, raw_val, "numeric")
+    cleaned_token = str(raw_val).strip().lower()
+    cleaned_token = re.sub(r"^(?:gbp|usd|eur)\s*", "", cleaned_token)
+    cleaned_token = re.sub(r"[£$€,\s]", "", cleaned_token)
+    cleaned_token = re.sub(
+        r"(?:per(?:week|month|wk|mo)|p/?w|pw|pcm|p\.c\.m\.|p\.w\.|/w|/wk|/week|/m|/mo|/month)$",
+        "",
+        cleaned_token,
+    )
+    scale_mult = 1.0
+    if cleaned_token.endswith("k"):
+        scale_mult, cleaned_token = 1_000.0, cleaned_token[:-1]
+    elif cleaned_token.endswith("m"):
+        scale_mult, cleaned_token = 1_000_000.0, cleaned_token[:-1]
+    if not DECIMAL_TOKEN_RE.fullmatch(cleaned_token):
         return None
+    parsed_base = try_parse(parse_decimal_strict, cleaned_token, "numeric")
+    return None if parsed_base is None else parsed_base * scale_mult
 
 
-# --------------------------------------------------------------------------- AC1
 def identify_property_types(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Identify the property_type value from each property record."""
-    identified: List[Dict[str, Any]] = []
-    for index, record in enumerate(records):
-        raw_type = record.get("property_type") if isinstance(record, dict) else None
-        cleaned = str(raw_type).strip().lower() if raw_type is not None and str(raw_type).strip() else None
-        identified.append({
-            "index": index,
-            "property_id": record.get("property_id") if isinstance(record, dict) else None,
-            "property_type": cleaned,
+    detected_types: List[Dict[str, Any]] = []
+    for row_idx, property_row in enumerate(records):
+        type_cell = property_row.get("property_type") if isinstance(property_row, dict) else None
+        normalised_type = (
+            str(type_cell).strip().lower()
+            if type_cell is not None and str(type_cell).strip()
+            else None
+        )
+        detected_types.append({
+            "index": row_idx,
+            "property_id": property_row.get("property_id") if isinstance(property_row, dict) else None,
+            "property_type": normalised_type,
         })
-    return identified
+    return detected_types
 
 
 def classify_category(property_type: Any) -> str:
     if property_type is None or str(property_type).strip() == "":
         return UNCLASSIFIED
-    raw = re.sub(r"\s+", " ", str(property_type).strip().lower())
-    key = PROPERTY_TYPE_SYNONYMS.get(raw, raw.replace(" ", "-"))
-    return CATEGORY_BY_TYPE.get(key, UNCLASSIFIED)
+    lowered_name = re.sub(r"\s+", " ", str(property_type).strip().lower())
+    # Map common aliases like 'En-Suite' or 'Flat' before looking up the category group
+    canonical_key = PROPERTY_TYPE_SYNONYMS.get(lowered_name, lowered_name.replace(" ", "-"))
+    return CATEGORY_BY_TYPE.get(canonical_key, UNCLASSIFIED)
 
 
 def identify_missing_or_unknown_categories(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Identify properties whose category is missing or unknown (Unclassified)."""
-    flagged: List[Dict[str, Any]] = []
-    for index, record in enumerate(records):
-        raw_type = record.get("property_type") if isinstance(record, dict) else None
-        is_empty = raw_type is None or str(raw_type).strip() == ""
-        category = classify_category(raw_type)
-        if is_empty or category == UNCLASSIFIED:
-            flagged.append({
-                "index": index,
-                "property_id": record.get("property_id") if isinstance(record, dict) else None,
-                "property_type": raw_type,
+    unclassified_entries: List[Dict[str, Any]] = []
+    for row_idx, property_row in enumerate(records):
+        type_cell = property_row.get("property_type") if isinstance(property_row, dict) else None
+        blank_type = type_cell is None or str(type_cell).strip() == ""
+        assigned_cat = classify_category(type_cell)
+        if blank_type or assigned_cat == UNCLASSIFIED:
+            unclassified_entries.append({
+                "index": row_idx,
+                "property_id": property_row.get("property_id") if isinstance(property_row, dict) else None,
+                "property_type": type_cell,
                 "category": UNCLASSIFIED,
-                "reason": "missing property type" if is_empty else f"unknown property type: {raw_type!r}",
+                "reason": "missing property type" if blank_type else f"unknown property type: {type_cell!r}",
             })
-    return flagged
+    return unclassified_entries
 
 
-# --------------------------------------------------------------------------- AC2
 def classify_listing_type(price: Any) -> str:
-    value = _to_float(price)
-    if value is None or value <= 0:
+    price_amount = _parse_numeric_field(price)
+    if price_amount is None or price_amount <= 0:
         return UNCLASSIFIED
-    return "Rental" if value < RENT_SALE_THRESHOLD else "Sale"
+    return "Rental" if price_amount < RENT_SALE_THRESHOLD else "Sale"
 
 
-# --------------------------------------------------------------------------- AC3
 def classify_price_band(price: Any) -> str:
-    listing_type = classify_listing_type(price)
-    if listing_type == UNCLASSIFIED:
+    market_mode = classify_listing_type(price)
+    if market_mode == UNCLASSIFIED:
         return UNCLASSIFIED
-    value = _to_float(price)
-    bands = RENT_BANDS if listing_type == "Rental" else SALE_BANDS
-    return next(label for limit, label in bands if value < limit)
+    price_amount = _parse_numeric_field(price)
+    tier_thresholds = RENT_BANDS if market_mode == "Rental" else SALE_BANDS
+    return next(band_name for ceiling, band_name in tier_thresholds if price_amount < ceiling)
 
 
-# --------------------------------------------------------------------------- AC4
 def classify_size_band(bedrooms: Any) -> str:
-    value = _to_float(bedrooms)
-    if value is None or value < 0 or not value.is_integer():
+    bed_total = _parse_numeric_field(bedrooms)
+    if bed_total is None or bed_total < 0 or not bed_total.is_integer():
         return UNCLASSIFIED
-    if value <= 1:
+    if bed_total <= 1:
         return "Studio/Single"
-    if value == 2:
+    if bed_total == 2:
         return "Small"
-    if value == 3:
+    if bed_total == 3:
         return "Medium"
     return "Large"
 
 
-# --------------------------------------------------------------------------- AC5
 def classify_property(record: Dict[str, Any]) -> Dict[str, Any]:
-    """Return a copy of the record with category, listing_type, price_band and size_band."""
-    result = copy.deepcopy(record)
-    result["category"] = classify_category(record.get("property_type"))
-    result["listing_type"] = classify_listing_type(record.get("price"))
-    result["price_band"] = classify_price_band(record.get("price"))
-    result["size_band"] = classify_size_band(record.get("bedrooms"))
-    return result
+    if not isinstance(record, dict):
+        return {
+            "category": UNCLASSIFIED,
+            "listing_type": UNCLASSIFIED,
+            "price_band": UNCLASSIFIED,
+            "size_band": UNCLASSIFIED,
+        }
+    enriched_row = copy.deepcopy(record)
+    enriched_row["category"] = classify_category(record.get("property_type"))
+    enriched_row["listing_type"] = classify_listing_type(record.get("price"))
+    enriched_row["price_band"] = classify_price_band(record.get("price"))
+    enriched_row["size_band"] = classify_size_band(record.get("bedrooms"))
+    return enriched_row
 
 
 def classify_records(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    return [classify_property(r) for r in records]
+    return [classify_property(property_row) for property_row in records]
 
 
-# --------------------------------------------------------------------------- AC6
 def category_summary(classified: List[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
     return {
-        key: dict(Counter(r.get(key, UNCLASSIFIED) for r in classified))
-        for key in ("category", "listing_type", "price_band", "size_band")
+        dimension: dict(Counter(row.get(dimension, UNCLASSIFIED) for row in classified if isinstance(row, dict)))
+        for dimension in ("category", "listing_type", "price_band", "size_band")
     }
 
 
 def generate_classification_report(records: List[Dict[str, Any]]) -> str:
-    classified = classify_records(records)
-    summary = category_summary(classified)
-    lines = [
+    classified_batch = classify_records(records)
+    grouped_counts = category_summary(classified_batch)
+    report_lines = [
         "=" * 60,
         "PROPERTY CATEGORY CLASSIFICATION REPORT (User Story 6)",
         "=" * 60,
         f"Total records : {len(records)}",
     ]
-    for group, counts in summary.items():
-        lines.append("-" * 60)
-        lines.append(f"By {group.replace('_', ' ')}:")
-        for label, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
-            lines.append(f"    {label:<24}: {count}")
-    lines.append("-" * 60)
-    lines.append(f"{'ID':<22}{'Category':<24}{'Listing':<9}{'Price band':<12}Size")
-    for r in classified:
-        lines.append(f"{str(r.get('property_id') or 'NO ID')[:21]:<22}{r['category']:<24}"
-                     f"{r['listing_type']:<9}{r['price_band']:<12}{r['size_band']}")
-    lines.append("=" * 60)
-    return "\n".join(lines)
+    for group_name, tally_map in grouped_counts.items():
+        report_lines.append("-" * 60)
+        report_lines.append(f"By {group_name.replace('_', ' ')}:")
+        for band_label, item_count in sorted(tally_map.items(), key=lambda pair: (-pair[1], pair[0])):
+            report_lines.append(f"    {band_label:<24}: {item_count}")
+    report_lines.append("-" * 60)
+    report_lines.append(f"{'ID':<22}{'Category':<24}{'Listing':<9}{'Price band':<12}Size")
+    for row in classified_batch:
+        report_lines.append(
+            f"{str(row.get('property_id') or 'NO ID')[:21]:<22}{row['category']:<24}"
+            f"{row['listing_type']:<9}{row['price_band']:<12}{row['size_band']}"
+        )
+    report_lines.append("=" * 60)
+    return "\n".join(report_lines)

@@ -1,13 +1,23 @@
-"""Menu screens and interactive handlers for the Data Processing module (Member 2, Options 1-16)."""
-
 import csv
+from functools import wraps
 import os
+import tempfile
 import unittest
-from typing import Any, Dict, List
+from typing import Any, Callable, Dict, List, Optional
 
 from src.data_collection import fetch_raw_collected_data, generate_mock_collected_properties
-from src.data_processing.__main__ import run_pipeline as run_user_stories_pipeline
-from src.data_processing.common import DATA_DIR, REQUIRED_FIELDS, SCHEMA_FIELDS
+from src.data_processing.__main__ import run_pipeline as execute_full_story_pipeline
+from src.data_processing.common import (
+    DATA_DIR,
+    DECIMAL_TOKEN_RE,
+    DataProcessingError,
+    DatasetStorageError,
+    MissingDatasetError,
+    REQUIRED_FIELDS,
+    SCHEMA_FIELDS,
+    parse_decimal_strict,
+    try_parse,
+)
 from src.data_processing.data_cleaning import (
     compare_property_records,
     extract_details_from_url,
@@ -23,34 +33,30 @@ from src.data_processing.data_cleaning import (
 )
 from src.data_processing.property_search import generate_mock_member4_properties
 from src.data_processing.us1_property_record_validation import (
-    generate_validation_report as generate_us1_validation_report,
-    validate_area as us1_validate_area,
-    validate_listing_url as us1_validate_listing_url,
-    validate_location as us1_validate_location,
-    validate_price as us1_validate_price,
-    validate_property_id as us1_validate_property_id,
-    validate_property_type as us1_validate_property_type,
-    validate_records as us1_validate_records,
-    validate_required_fields as us1_validate_required_fields,
-    validate_room_count as us1_validate_room_count,
+    generate_validation_report as build_us1_report,
+    validate_area as check_us1_area,
+    validate_listing_url as check_us1_url,
+    validate_location as check_us1_location,
+    validate_price as check_us1_price,
+    validate_property_id as check_us1_id,
+    validate_property_type as check_us1_type,
+    validate_records as split_us1_records,
+    validate_required_fields as check_us1_required,
+    validate_room_count as check_us1_rooms,
 )
 from src.data_processing.us2_duplicate_property_detection import (
-    find_duplicates as us2_find_duplicates,
-    generate_duplicate_report as generate_us2_duplicate_report,
-    remove_duplicates as us2_remove_duplicates,
+    find_duplicates as locate_us2_duplicates,
+    generate_duplicate_report as build_us2_report,
+    remove_duplicates as purge_us2_duplicates,
 )
 from src.data_processing.us3_missing_data_identification import (
-    completeness_percentage as us3_completeness_percentage,
-    generate_missing_data_report as generate_us3_missing_data_report,
-    identify_incomplete_records as us3_identify_incomplete_records,
-    is_missing as us3_is_missing,
-    missing_field_summary as us3_missing_field_summary,
+    completeness_percentage as compute_us3_completeness,
+    generate_missing_data_report as build_us3_report,
+    identify_incomplete_records as find_us3_incomplete_rows,
+    is_missing as is_us3_value_missing,
+    missing_field_summary as tally_us3_missing_fields,
 )
-from src.data_processing.us4_property_data_cleaning import (
-    clean_records,
-    generate_cleaning_report,
-    store_cleaned_records,
-)
+from src.data_processing.us4_property_data_cleaning import clean_records, generate_cleaning_report, store_cleaned_records
 from src.data_processing.us5_data_format_standardisation import (
     generate_standardisation_report,
     standardise_records,
@@ -60,10 +66,7 @@ from src.data_processing.us6_property_category_classification import (
     generate_classification_report,
     identify_missing_or_unknown_categories,
 )
-from src.data_processing.us7_property_price_validation import (
-    filter_valid_price_records,
-    generate_price_validation_report,
-)
+from src.data_processing.us7_property_price_validation import filter_valid_price_records, generate_price_validation_report
 from src.data_processing.us8_property_location_standardisation import (
     generate_location_standardisation_report,
     standardise_location_records,
@@ -76,7 +79,7 @@ from src.data_processing.us9_processed_property_data_management import (
 DATA_FILE_PATH = os.path.join(DATA_DIR, "properties.csv")
 CSV_COLUMNS = list(SCHEMA_FIELDS)
 
-AMBER_LOCATIONS = {
+STUDENT_HUB_PRESETS = {
     "1": "Leicester City Centre (LE1) - 5 mins to University of Leicester & DMU, 3 mins to Tesco Superstore, 8 mins to City Centre & Station",
     "2": "Clarendon Park & Queens Road (LE2) - 8 mins across Victoria Park to University of Leicester, Queens Rd cafes & Tesco",
     "3": "The West End & Narborough Road (LE3) - 3 mins walk to DMU campus, Bede Park, Lidl & River Soar",
@@ -86,7 +89,7 @@ AMBER_LOCATIONS = {
     "7": "Manchester Oxford Road Corridor (M13) - Walking distance to University of Manchester & MMU, Oxford Rd Station",
 }
 
-USER_STORY_TEST_FILES = {
+STORY_SUITE_LOOKUP = {
     "1": ("US1: Property Record Validation", "test_us1_validation.py"),
     "2": ("US2: Duplicate Property Detection", "test_us2_duplicates.py"),
     "3": ("US3: Missing Data Identification", "test_us3_missing_data.py"),
@@ -99,773 +102,554 @@ USER_STORY_TEST_FILES = {
 }
 
 
-def _prompt(label: str, default: str = "") -> str:
-    value = input(label).strip()
-    return value if value else default
+def _banner(title: str, width: int = 70) -> None:
+    print(f"\n{'=' * width}\n{title.center(width)}\n{'=' * width}")
 
 
-def _write_records_to_csv(records: List[Dict[str, Any]], mode: str = "a") -> None:
-    columns = list(CSV_COLUMNS)
-    if mode == "a" and os.path.exists(DATA_FILE_PATH) and os.path.getsize(DATA_FILE_PATH) > 0:
-        with open(DATA_FILE_PATH, mode="r", encoding="utf-8-sig", newline="") as existing:
-            reader = csv.reader(existing)
-            header = next(reader, None)
-            if header:
-                columns = [col.strip() for col in header if col.strip()]
-    with open(DATA_FILE_PATH, mode=mode, encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        if mode == "w":
-            writer.writerow(columns)
-        for record in records:
-            writer.writerow(["" if record.get(col) is None else record.get(col, "") for col in columns])
+def _prompt(prompt_text: str, fallback: str = "") -> str:
+    entered = input(prompt_text).strip()
+    return entered if entered else fallback
+
+
+def _pause() -> None:
+    _prompt("\nPress [Enter] to continue...")
+
+
+def _coerce_positive_float(raw_input: str, fallback_val: float) -> float:
+    stripped = raw_input.replace("£", "").replace("$", "").replace(",", "").strip()
+    if not DECIMAL_TOKEN_RE.fullmatch(stripped):
+        return fallback_val
+    parsed = try_parse(parse_decimal_strict, stripped, "input")
+    return parsed if parsed is not None and parsed > 0 else fallback_val
+
+
+def _resolve_row_index(raw_choice: str, upper_limit: int) -> Optional[int]:
+    trimmed = raw_choice.strip()
+    return int(trimmed) if trimmed.isdigit() and 0 <= int(trimmed) < upper_limit else None
+
+
+def _guarded_handler(label: str) -> Callable[[Callable[[], None]], Callable[[], None]]:
+    def decorator(fn: Callable[[], None]) -> Callable[[], None]:
+        @wraps(fn)
+        def wrapped() -> None:
+            try:
+                fn()
+            except MissingDatasetError as err:
+                print(f"\n[DATASET MISSING] {label}: {err}")
+            except DatasetStorageError as err:
+                print(f"\n[STORAGE ERROR] {label}: {err}")
+            except DataProcessingError as err:
+                print(f"\n[PROCESSING ERROR] {label}: {err}")
+            except (OSError, csv.Error) as err:
+                print(f"\n[I/O ERROR] {label}: {err}")
+        return wrapped
+    return decorator
+
+
+def _persist_rows_to_csv(rows_to_write: List[Dict[str, Any]], write_mode: str = "a") -> None:
+    active_headers = list(CSV_COLUMNS)
+    # Match existing CSV header order when appending so extra columns stay aligned
+    if write_mode == "a" and os.path.exists(DATA_FILE_PATH) and os.path.getsize(DATA_FILE_PATH) > 0:
+        try:
+            with open(DATA_FILE_PATH, mode="r", encoding="utf-8-sig", newline="") as existing_stream:
+                first_row = next(csv.reader(existing_stream), None)
+                if first_row:
+                    active_headers = [col.strip() for col in first_row if col.strip()]
+        except (OSError, csv.Error) as err:
+            raise DatasetStorageError(f"Could not inspect header of '{DATA_FILE_PATH}': {err}") from err
+
+    row_cells = lambda row: ["" if row.get(col) is None else row.get(col, "") for col in active_headers]
+    if write_mode == "w":
+        parent_dir = os.path.dirname(os.path.abspath(DATA_FILE_PATH))
+        os.makedirs(parent_dir, exist_ok=True)
+        temp_fd, temp_csv = tempfile.mkstemp(dir=parent_dir, prefix=".props_", suffix=".tmp")
+        try:
+            with os.fdopen(temp_fd, "w", encoding="utf-8", newline="") as out_stream:
+                writer = csv.writer(out_stream)
+                writer.writerow(active_headers)
+                writer.writerows(row_cells(row) for row in rows_to_write)
+            os.replace(temp_csv, DATA_FILE_PATH)
+        except (OSError, csv.Error) as err:
+            if os.path.exists(temp_csv):
+                os.unlink(temp_csv)
+            raise DatasetStorageError(f"Could not overwrite '{DATA_FILE_PATH}': {err}") from err
+        return
+
+    try:
+        with open(DATA_FILE_PATH, mode=write_mode, encoding="utf-8", newline="") as out_stream:
+            csv.writer(out_stream).writerows(row_cells(row) for row in rows_to_write)
+    except (OSError, csv.Error) as err:
+        raise DatasetStorageError(f"Could not append to '{DATA_FILE_PATH}': {err}") from err
 
 
 def display_records(records: List[Dict[str, Any]], title: str) -> None:
-    """Display a list of property records in a formatted table."""
     print(f"\n--- {title} ({len(records)} records) ---")
     if not records:
         print("No records to display.")
         return
-
-    header = (
-        f"{'ID':<20} | {'Type':<11} | {'Location':<24} | "
-        f"{'Price':<10} | {'Beds':<4} | {'Baths':<5} | {'Area(sqm)':<9}"
-    )
-    print(header)
-    print("-" * len(header))
-    for record in records:
-        area_val = record.get("area_sqm", record.get("floor_area", "-"))
-        if area_val in ("", None):
-            area_val = "-"
+    header = f"{'ID':<20} | {'Type':<11} | {'Location':<24} | {'Price':<10} | {'Beds':<4} | {'Baths':<5} | {'Area(sqm)':<9}"
+    print(f"{header}\n{'-' * len(header)}")
+    for row in records:
+        sqm = row.get("area_sqm", row.get("floor_area", "-")) or "-"
         print(
-            f"{str(record.get('property_id', ''))[:20]:<20} | "
-            f"{str(record.get('property_type', ''))[:11]:<11} | "
-            f"{str(record.get('location', ''))[:24]:<24} | "
-            f"{str(record.get('price', ''))[:10]:<10} | "
-            f"{str(record.get('bedrooms', '')):<4} | "
-            f"{str(record.get('bathrooms', '')):<5} | "
-            f"{str(area_val):<9}"
+            f"{str(row.get('property_id', ''))[:20]:<20} | {str(row.get('property_type', ''))[:11]:<11} | "
+            f"{str(row.get('location', ''))[:24]:<24} | {str(row.get('price', ''))[:10]:<10} | "
+            f"{str(row.get('bedrooms', '')):<4} | {str(row.get('bathrooms', '')):<5} | {str(sqm):<9}"
         )
 
 
-# ==============================================================================
-# [1] COLLECT & ADD PROPERTY DATA (OPTIONS 1-4)
-# ==============================================================================
-
 def handle_import_and_process_stored_properties() -> None:
-    """1. Load & Process Saved Properties from Data/properties.csv."""
-    print("\n" + "=" * 70)
-    print("      1. IMPORT & PROCESS STORED PROPERTY RECORDS")
-    print("=" * 70)
-    raw_records = fetch_raw_collected_data()
-    print(f"[*] Ingested {len(raw_records)} raw records from {DATA_FILE_PATH}.")
-
-    valid_recs, rejected_recs = process_pipeline_records(raw_records)
-    display_records(valid_recs, "Processed & Validated Reliable Property Records")
-
-    if rejected_recs:
-        print(f"\n--- Identified Invalid Records ({len(rejected_recs)} records) ---")
-        for rej in rejected_recs:
-            rec = rej["record"]
-            print(f"Index {rej['index']} (ID: {rec.get('property_id', 'UNKNOWN')}):")
-            for err in rej["errors"]:
-                print(f"    x {err}")
+    _banner("1. IMPORT & PROCESS STORED PROPERTY RECORDS")
+    stored_batch = fetch_raw_collected_data()
+    print(f"[*] Ingested {len(stored_batch)} raw records from {DATA_FILE_PATH}.")
+    passed_rows, failed_rows = process_pipeline_records(stored_batch)
+    display_records(passed_rows, "Processed & Validated Reliable Property Records")
+    if failed_rows:
+        print(f"\n--- Identified Invalid Records ({len(failed_rows)} records) ---")
+        for entry in failed_rows:
+            print(f"Index {entry['index']} (ID: {entry['record'].get('property_id', 'UNKNOWN')}):")
+            for msg in entry["errors"]:
+                print(f"    x {msg}")
     else:
         print("\n[✓] All ingested records are valid and reliable.")
     print("=" * 70)
 
 
 def handle_merge_external_sources() -> None:
-    """2. Merge Property Data from Member 1 & Member 4 sources."""
-    print("\n" + "=" * 70)
-    print("      2. MERGE PROPERTY DATA FROM EXTERNAL SOURCES")
-    print("=" * 70)
-    m1_records = generate_mock_collected_properties(count=4)
-    m4_entities = generate_mock_member4_properties(count=4)
-    print(f"[*] Member 1 produced {len(m1_records)} records; Member 4 produced {len(m4_entities)} entities.")
-
-    valid_merged, rejected_merged = merge_and_process_member_sources(
-        collection_records=m1_records,
-        property_entities=m4_entities,
-    )
-    display_records(valid_merged, f"Merged & Validated Properties ({len(valid_merged)} records)")
-
-    if rejected_merged:
-        print(f"\n--- Rejected During Merge ({len(rejected_merged)} records) ---")
-        for rej in rejected_merged:
-            print(f"  x ID: {rej['record'].get('property_id')} - Errors: {rej['errors']}")
-
+    _banner("2. MERGE PROPERTY DATA FROM EXTERNAL SOURCES")
+    collection_sample = generate_mock_collected_properties(count=4)
+    domain_sample = generate_mock_member4_properties(count=4)
+    print(f"[*] Member 1 produced {len(collection_sample)} records; Member 4 produced {len(domain_sample)} entities.")
+    merged_valid, merged_rejected = merge_and_process_member_sources(collection_sample, domain_sample)
+    display_records(merged_valid, f"Merged & Validated Properties ({len(merged_valid)} records)")
+    for entry in merged_rejected:
+        print(f"  x Rejected ID: {entry['record'].get('property_id')} - {entry['errors']}")
     if _prompt("\nPersist merged valid records to Data/properties.csv? (y/n) [default: y]: ", "y").lower() != "n":
-        try:
-            _write_records_to_csv(valid_merged, mode="a")
-            print(f"[SUCCESS] Appended {len(valid_merged)} merged records to {DATA_FILE_PATH}!")
-        except OSError as exc:
-            print(f"[!] Error saving to file: {exc}")
+        _persist_rows_to_csv(merged_valid, write_mode="a")
+        print(f"[SUCCESS] Appended {len(merged_valid)} merged records to {DATA_FILE_PATH}!")
     print("=" * 70)
 
 
 def handle_manual_student_property_entry() -> None:
-    """3. Add & Validate Manual Student Property Records (core fields + 12 student factors)."""
-    print("\n" + "=" * 75)
-    print("      3. ADD & VALIDATE MANUAL STUDENT PROPERTY RECORDS")
-    print("=" * 75)
+    _banner("3. ADD & VALIDATE MANUAL STUDENT PROPERTY RECORDS", 75)
     print("Press [Enter] at any prompt to accept the default value.\n")
-
-    prop_id = _prompt("  • Property ID [default: PROP_STU_LEICESTER_01]: ", "PROP_STU_LEICESTER_01")
-    prop_type = _prompt("  • Property Type (ensuite, studio, shared room, apartment) [default: ensuite]: ", "ensuite")
-    location = _prompt("  • Location / City [default: Leicester City Centre (LE1)]: ", "Leicester City Centre (LE1)")
-
-    price_raw = _prompt("  • Rent Price (£/week) [default: 115]: ", "115")
-    try:
-        price = float(price_raw.replace("£", "").replace("$", "").replace(",", ""))
-    except ValueError:
-        price = 115.0
-
-    beds_raw = _prompt("  • Number of Bedrooms [default: 1]: ", "1")
-    bedrooms = int(beds_raw) if beds_raw.isdigit() else 1
-
-    baths_raw = _prompt("  • Number of Bathrooms [default: 1]: ", "1")
-    bathrooms = float(baths_raw) if baths_raw.replace(".", "", 1).isdigit() else 1.0
-
-    url = _prompt(
-        "  • Listing URL [default: https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995]: ",
-        "https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995",
-    )
+    entered_id = _prompt("  • Property ID [default: PROP_STU_LEICESTER_01]: ", "PROP_STU_LEICESTER_01")
+    entered_type = _prompt("  • Property Type (ensuite, studio, apartment) [default: ensuite]: ", "ensuite")
+    entered_loc = _prompt("  • Location / City [default: Leicester City Centre (LE1)]: ", "Leicester City Centre (LE1)")
+    weekly_rent = _coerce_positive_float(_prompt("  • Rent Price (£/week) [default: 115]: ", "115"), 115.0)
+    beds_in = _prompt("  • Number of Bedrooms [default: 1]: ", "1")
+    baths_in = _prompt("  • Number of Bathrooms [default: 1]: ", "1")
+    default_url = "https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995"
+    entered_url = _prompt(f"  • Listing URL [default: {default_url}]: ", default_url)
 
     print("\n--- [12 Student Accommodation Factors] ---")
-    for key, desc in AMBER_LOCATIONS.items():
+    for key, desc in STUDENT_HUB_PRESETS.items():
         print(f"    [{key}] {desc.split(' - ')[0]}")
     print("    [8] Enter custom location")
-    loc_choice = _prompt("  1. Select Student-Preferred Location (1-8) [default: 1]: ", "1")
-    if loc_choice in AMBER_LOCATIONS:
-        stu_loc = AMBER_LOCATIONS[loc_choice]
-    elif loc_choice == "8":
-        stu_loc = _prompt("     Enter custom location: ", AMBER_LOCATIONS["1"])
-    else:
-        stu_loc = loc_choice
+    hub_pick = _prompt("  1. Select Student-Preferred Location (1-8) [default: 1]: ", "1")
+    preferred_hub = (
+        STUDENT_HUB_PRESETS[hub_pick]
+        if hub_pick in STUDENT_HUB_PRESETS
+        else (_prompt("     Enter custom location: ", STUDENT_HUB_PRESETS["1"]) if hub_pick == "8" else hub_pick)
+    )
 
-    default_rent = f"£{price:.0f}/week (£{price * 52 / 12:.0f}/month) - Within student budget (<= £160/wk)"
-    record = {
-        "property_id": prop_id,
-        "property_type": prop_type,
-        "location": location,
-        "price": price,
-        "bedrooms": bedrooms,
-        "bathrooms": bathrooms,
-        "listing_url": url,
-        "student_preferred_location": stu_loc,
-        "affordable_rent": _prompt(f"  2. Affordable Rent [default: {default_rent}]: ", default_rent),
-        "bills_included": _prompt(
-            "  3. Bills Included [default: All-Inclusive: Electricity, Water, Heating, and High-Speed Wi-Fi]: ",
-            "All-Inclusive: Electricity, Water, Heating, and High-Speed Wi-Fi",
-        ),
-        "room_type": _prompt(
-            f"  4. Room Type [default: {prop_type} (Private bathroom, shared kitchen & lounge)]: ",
-            f"{prop_type} (Private modern bathroom, shared communal kitchen & lounge)",
-        ),
-        "safety_security": _prompt(
-            "  5. Safety & Security [default: 24/7 CCTV, key-fob secure entry, reception desk]: ",
-            "24/7 CCTV surveillance, electronic key-fob secure entry, reception desk & safe student neighbourhood",
-        ),
-        "facilities": _prompt(
-            "  6. Facilities [default: Laundry, communal kitchen, 24/7 gym, study rooms, lounge]: ",
-            "On-site laundry, fully fitted communal kitchen, 24/7 fitness gym, quiet study rooms, social lounge",
-        ),
-        "transport_accessibility": _prompt(
-            "  7. Transport [default: 5 min walk to campus, 2 min to bus stop, 10 min to station]: ",
-            "Walking distance to campus (5 mins), 2 min to bus stop (routes 14, 48), 10 min to central train station",
-        ),
-        "contract_duration": _prompt(
-            "  8. Contract Duration [default: Flexible: 44-week, 51-week, or semester stay]: ",
-            "Flexible contracts: 44-week academic term, 51-week full year, or single-semester stay",
-        ),
-        "flatmates": _prompt(
-            "  9. Flatmates [default: Mixed-gender flats (single-gender wings on request)]: ",
-            "Mixed-gender flats (single-gender female-only and male-only wings available on request)",
-        ),
-        "reviews_ratings": _prompt(
-            " 10. Reviews & Ratings [default: 4.8 / 5.0 (92 student reviews)]: ",
-            "4.8 / 5.0 (92 student reviews) - 'Excellent study atmosphere, fast Wi-Fi and friendly reception staff'",
-        ),
-        "deposit_payment": _prompt(
-            " 11. Deposit & Payment [default: £150 refundable deposit, 3 termly instalments]: ",
-            "£150 refundable deposit, 3 termly instalments linked to student loans, free cancellation before August",
-        ),
-        "availability": _prompt(
-            " 12. Availability [default: Available for September 2026 Academic Year]: ",
-            "Available for September 2026 Academic Year (Early move-in available on request)",
-        ),
+    rent_summary = f"£{weekly_rent:.0f}/week (£{weekly_rent * 52 / 12:.0f}/month) - Within student budget (<= £160/wk)"
+    factor_prompts = [
+        ("affordable_rent", "2. Affordable Rent", rent_summary),
+        ("bills_included", "3. Bills Included", "All-Inclusive: Electricity, Water, Heating, and High-Speed Wi-Fi"),
+        ("room_type", "4. Room Type", f"{entered_type} (Private modern bathroom, shared communal kitchen & lounge)"),
+        ("safety_security", "5. Safety & Security", "24/7 CCTV surveillance, electronic key-fob secure entry, reception desk"),
+        ("facilities", "6. Facilities", "On-site laundry, fitted communal kitchen, 24/7 gym, quiet study rooms, lounge"),
+        ("transport_accessibility", "7. Transport", "Walking distance to campus (5 mins), 2 min to bus stop, 10 min to station"),
+        ("contract_duration", "8. Contract Duration", "Flexible contracts: 44-week academic term, 51-week full year, or semester stay"),
+        ("flatmates", "9. Flatmates", "Mixed-gender flats (single-gender wings available on request)"),
+        ("reviews_ratings", "10. Reviews & Ratings", "4.8 / 5.0 (92 student reviews) - 'Excellent study atmosphere and fast Wi-Fi'"),
+        ("deposit_payment", "11. Deposit & Payment", "£150 refundable deposit, 3 termly instalments linked to student loans"),
+        ("availability", "12. Availability", "Available for September 2026 Academic Year"),
+    ]
+    student_entry: Dict[str, Any] = {
+        "property_id": entered_id,
+        "property_type": entered_type,
+        "location": entered_loc,
+        "price": weekly_rent,
+        "bedrooms": int(beds_in) if beds_in.isdigit() else 1,
+        "bathrooms": float(baths_in) if baths_in.replace(".", "", 1).isdigit() else 1.0,
+        "listing_url": entered_url,
+        "student_preferred_location": preferred_hub,
     }
+    for field_key, label, default_val in factor_prompts:
+        student_entry[field_key] = _prompt(f"  {label} [default: {default_val[:48]}]: ", default_val)
 
-    is_valid, errors, evaluation = validate_student_property_record(record)
-    if not is_valid:
+    passed, errors, factor_eval = validate_student_property_record(student_entry)
+    if not passed:
         print("\n[REJECTED] The record failed validation:")
-        for err in errors:
-            print(f"    x {err}")
+        for msg in errors:
+            print(f"    x {msg}")
         return
-
-    print("\n[+] Record successfully validated!")
-    print("\n" + format_student_property_details(record, evaluation))
-
+    print("\n[+] Record successfully validated!\n\n" + format_student_property_details(student_entry, factor_eval))
     if _prompt("\nPersist record to storage? (y/n) [default: y]: ", "y").lower() != "n":
-        saved, msg = save_student_property_record(record)
-        print(f"[{'SUCCESS' if saved else 'WARNING'}] {msg}")
+        saved, status_msg = save_student_property_record(student_entry)
+        print(f"[{'SUCCESS' if saved else 'WARNING'}] {status_msg}")
     print("=" * 75)
 
 
 def handle_extract_property_data_from_urls() -> None:
-    """4. Extract & Process Property Data from Listing URLs."""
-    print("\n" + "=" * 70)
-    print("      4. EXTRACT & PROCESS PROPERTY DATA FROM URLS")
-    print("=" * 70)
-    print("Examples:")
-    print("  • https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995")
-    print("  • https://amberstudent.com/places/pennine-house-leicester-2005064014733")
-    print("  • https://www.rightmove.co.uk/properties/145678901")
-
-    url_input = _prompt(
-        "\nEnter Listing URL [Enter for Dover Street Apartments default]: ",
-        "https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995",
+    _banner("4. EXTRACT & PROCESS PROPERTY DATA FROM URLS")
+    default_url = "https://amberstudent.com/places/dover-street-apartments-leicester-2106166153995"
+    print(f"Examples:\n  • {default_url}\n  • https://www.rightmove.co.uk/properties/145678901")
+    extracted = extract_details_from_url(_prompt("\nEnter Listing URL [Enter for Dover Street default]: ", default_url))
+    print(
+        f"\n{'-' * 70}\n  • Property ID : {extracted.get('property_id')} ({extracted.get('property_name', 'Listing')})\n"
+        f"  • Type / Loc  : {extracted.get('property_type')} | {extracted.get('location')}\n"
+        f"  • Price / Rms : £{extracted.get('price')} | {extracted.get('bedrooms')} bed / {extracted.get('bathrooms')} bath\n{'-' * 70}"
     )
-    prop = extract_details_from_url(url_input)
-
-    print("\n" + "-" * 70)
-    print(f"  • Property ID   : {prop.get('property_id')}")
-    if prop.get("property_name"):
-        print(f"  • Property Name : {prop.get('property_name')}")
-    print(f"  • Type          : {prop.get('property_type')}")
-    print(f"  • Location      : {prop.get('location')}")
-    print(f"  • Price         : £{prop.get('price')}")
-    print(f"  • Rooms         : {prop.get('bedrooms')} bed / {prop.get('bathrooms')} bath")
-    print("-" * 70)
-
-    is_valid, errors = validate_property_record(prop)
-    if not is_valid:
-        print("[REJECTED] Invalid or missing fields:")
-        for err in errors:
-            print(f"    x {err}")
+    passed, errors = validate_property_record(extracted)
+    if not passed:
+        print("[REJECTED] Invalid or missing fields:\n" + "\n".join(f"    x {msg}" for msg in errors))
         return
-
     print("[PASSED] Record is valid and reliable for processing!")
-    if prop.get("student_preferred_location"):
-        print("\n" + format_student_property_details(prop))
-
+    if extracted.get("student_preferred_location"):
+        print("\n" + format_student_property_details(extracted))
     if _prompt(f"\nPersist record to {DATA_FILE_PATH}? (y/n) [default: y]: ", "y").lower() != "n":
-        try:
-            _write_records_to_csv([prop], mode="a")
-            print(f"[SAVED] Appended record to {DATA_FILE_PATH}")
-        except OSError as exc:
-            print(f"[!] Could not write to storage: {exc}")
+        _persist_rows_to_csv([extracted], write_mode="a")
+        print(f"[SAVED] Appended record to {DATA_FILE_PATH}")
     print("=" * 70)
 
-
-# ==============================================================================
-# [2] CHECK & IMPROVE DATA QUALITY - USER STORIES 1 TO 9 (OPTIONS 5-13)
-# ==============================================================================
 
 def handle_validate_property_records() -> None:
-    """5. User Story 1: Validate Property Records."""
-    records = fetch_raw_collected_data()
-    total = len(records)
-
+    rows = fetch_raw_collected_data()
+    total = len(rows)
     while True:
-        print("\n" + "=" * 70)
-        print("         5. VALIDATE PROPERTY RECORDS (USER STORY 1)")
-        print("=" * 70)
-        print(f"Dataset: {total} records from {DATA_FILE_PATH}\n")
-        print("  1. Check Required Property Fields")
-        print("  2. Validate Property Prices (£50 - £50,000,000)")
-        print("  3. Validate Data Types & Information Formats")
-        print("  4. Identify Invalid Property Records")
-        print("  5. Run Complete Validation Audit (Default)")
-        print("  6. Return to Main Menu")
-        print("=" * 70)
+        _banner("5. VALIDATE PROPERTY RECORDS (USER STORY 1)")
+        print(
+            f"Dataset: {total} records from {DATA_FILE_PATH}\n\n"
+            "  1. Check Required Property Fields\n"
+            "  2. Validate Property Prices (£50 - £50,000,000)\n"
+            "  3. Validate Data Types & Information Formats\n"
+            "  4. Identify Invalid Property Records\n"
+            "  5. Run Complete Validation Audit (Default)\n"
+            "  6. Return to Main Menu\n" + "=" * 70
+        )
+        choice = _prompt("Select a validation check (1-6) [default: 5]: ", "5")
 
-        sub_choice = _prompt("Select a validation check (1-6) [default: 5]: ", "5")
-
-        if sub_choice == "1":
-            print("\n" + "-" * 70)
-            print("  AC1: REQUIRED & SCHEMA FIELD PRESENCE CHECK")
-            print("-" * 70)
-            print(f"  {'Field':<18} | {'Category':<10} | {'Present':<8} | {'Missing':<8} | {'Status'}")
+        if choice == "1":
+            print(f"\n{'-' * 70}\n  AC1: REQUIRED & SCHEMA FIELD PRESENCE CHECK\n{'-' * 70}")
+            print(f"  {'Field':<18} | {'Category':<10} | {'Present':<8} | {'Missing':<8} | {'Status'}\n  {'-' * 64}")
+            for col in SCHEMA_FIELDS:
+                group = "Required" if col in REQUIRED_FIELDS else "Optional"
+                absent = sum(1 for row in rows if is_us3_value_missing(row.get(col)))
+                badge = "PASS" if absent == 0 else ("WARN" if group == "Optional" else "FAIL")
+                print(f"  {col:<18} | {group:<10} | {total - absent:<8} | {absent:<8} | {badge}")
+            bad_rows = [(i, r, check_us1_required(r)) for i, r in enumerate(rows) if check_us1_required(r)]
             print("  " + "-" * 64)
-            for field in SCHEMA_FIELDS:
-                cat = "Required" if field in REQUIRED_FIELDS else "Optional"
-                miss = sum(1 for r in records if us3_is_missing(r.get(field)))
-                pres = total - miss
-                status = "PASS" if miss == 0 else ("WARN" if cat == "Optional" else "FAIL")
-                print(f"  {field:<18} | {cat:<10} | {pres:<8} | {miss:<8} | {status}")
-
-            missing_rows = []
-            for idx, r in enumerate(records):
-                errs = us1_validate_required_fields(r)
-                if errs:
-                    missing_rows.append((idx, r, errs))
-            print("  " + "-" * 64)
-            if missing_rows:
-                for idx, r, errs in missing_rows:
-                    print(f"  x Row #{idx + 1} [ID: {r.get('property_id', 'UNKNOWN')}]: {', '.join(errs)}")
+            if bad_rows:
+                for i, r, msgs in bad_rows:
+                    print(f"  x Row #{i + 1} [ID: {r.get('property_id', 'UNKNOWN')}]: {', '.join(msgs)}")
             else:
                 print(f"  [✓] All {total}/{total} records contain all 7 required fields (+ area_sqm & floor_area).")
-            _prompt("\nPress [Enter] to continue...")
+            _pause()
 
-        elif sub_choice == "2":
-            print("\n" + "-" * 70)
-            print("  AC2: PROPERTY PRICE VALIDATION (£50 - £50,000,000)")
-            print("-" * 70)
-            price_errs = []
-            sale_prices: List[float] = []
-            rent_prices: List[float] = []
-            for idx, r in enumerate(records):
-                p_val = r.get("price")
-                err = us1_validate_price(p_val)
-                ok_bound, bound_err = validate_price_boundaries(p_val, min_price=50.0, max_price=50_000_000.0)
-                final_err = err or (None if ok_bound else bound_err)
-                if final_err:
-                    price_errs.append((idx, r, p_val, final_err))
+        elif choice == "2":
+            print(f"\n{'-' * 70}\n  AC2: PROPERTY PRICE VALIDATION (£50 - £50,000,000)\n{'-' * 70}")
+            bad_prices, sales, rentals = [], [], []
+            for i, row in enumerate(rows):
+                raw_p = row.get("price")
+                in_bounds, b_err = validate_price_boundaries(raw_p, min_price=50.0, max_price=50_000_000.0)
+                err = check_us1_price(raw_p) or (None if in_bounds else b_err)
+                if err:
+                    bad_prices.append((i, row, raw_p, err))
                 else:
-                    num = float(str(p_val).strip())
-                    if num < 5000.0:
-                        rent_prices.append(num)
-                    else:
-                        sale_prices.append(num)
-
-            print(f"  • Total Evaluated      : {total}")
-            print(f"  • Valid Price Records  : {total - len(price_errs)} / {total}")
-            print(f"  • Price Errors Found   : {len(price_errs)} / {total}")
-            if sale_prices:
-                print(
-                    f"  • Sale Listings ({len(sale_prices):>2})   : "
-                    f"£{min(sale_prices):,.2f} to £{max(sale_prices):,.2f} "
-                    f"(avg £{sum(sale_prices)/len(sale_prices):,.2f})"
-                )
-            if rent_prices:
-                print(
-                    f"  • Rental Listings ({len(rent_prices):>2}) : "
-                    f"£{min(rent_prices):,.2f}/wk to £{max(rent_prices):,.2f}/wk "
-                    f"(avg £{sum(rent_prices)/len(rent_prices):,.2f}/wk)"
-                )
-            if price_errs:
-                print("  " + "-" * 64)
-                for idx, r, p_val, err in price_errs:
-                    print(f"  x Row #{idx + 1} [ID: {r.get('property_id')}]: '{p_val}' -> {err}")
+                    val = float(str(raw_p).strip())
+                    (rentals if val < 5000.0 else sales).append(val)
+            print(f"  • Valid Prices : {total - len(bad_prices)} / {total} | Errors: {len(bad_prices)} / {total}")
+            if sales:
+                print(f"  • Sales ({len(sales):>2})   : £{min(sales):,.2f} - £{max(sales):,.2f} (avg £{sum(sales)/len(sales):,.2f})")
+            if rentals:
+                print(f"  • Rentals ({len(rentals):>2}) : £{min(rentals):,.2f}/wk - £{max(rentals):,.2f}/wk (avg £{sum(rentals)/len(rentals):,.2f}/wk)")
+            if bad_prices:
+                for i, row, raw_p, err in bad_prices:
+                    print(f"  x Row #{i + 1} [ID: {row.get('property_id')}]: '{raw_p}' -> {err}")
             else:
-                display_records(records[:10], "Sample Validated Price Records (First 10 of 46)")
+                display_records(rows[:10], f"Sample Validated Price Records (First 10 of {total})")
                 print(f"\n  [✓] All {total} property prices are numeric, positive, and within bounds.")
-            _prompt("\nPress [Enter] to continue...")
+            _pause()
 
-        elif sub_choice == "3":
-            print("\n" + "-" * 70)
-            print("  AC3: DATA TYPES & INFORMATION FORMAT VALIDATION")
-            print("-" * 70)
-            field_rules = [
-                ("property_id", "ID pattern [A-Za-z][A-Za-z0-9_-]{2,49}", lambda r: us1_validate_property_id(r.get("property_id"))),
-                ("property_type", "Allowed real-estate property type", lambda r: us1_validate_property_type(r.get("property_type"))),
-                ("location", "Non-empty location text with letters", lambda r: us1_validate_location(r.get("location"))),
-                ("bedrooms", "Whole number (0 - 50)", lambda r: us1_validate_room_count(r.get("bedrooms"), "bedrooms")),
-                ("bathrooms", "Step of 0.5 (0 - 50)", lambda r: us1_validate_room_count(r.get("bathrooms"), "bathrooms")),
-                ("listing_url", "Valid http:// or https:// URL", lambda r: us1_validate_listing_url(r.get("listing_url"))),
-                ("area_sqm", "Positive numeric area (> 0 sqm)", lambda r: us1_validate_area(r.get("area_sqm"), "area_sqm")),
-                ("floor_area", "Positive numeric area (> 0 sqm)", lambda r: us1_validate_area(r.get("floor_area"), "floor_area")),
+        elif choice == "3":
+            print(f"\n{'-' * 70}\n  AC3: DATA TYPES & INFORMATION FORMAT VALIDATION\n{'-' * 70}")
+            rules = [
+                ("property_id", "ID pattern [A-Za-z][A-Za-z0-9_-]{2,49}", lambda r: check_us1_id(r.get("property_id"))),
+                ("property_type", "Allowed real-estate property type", lambda r: check_us1_type(r.get("property_type"))),
+                ("location", "Non-empty location text with letters", lambda r: check_us1_location(r.get("location"))),
+                ("bedrooms", "Whole number (0 - 50)", lambda r: check_us1_rooms(r.get("bedrooms"), "bedrooms")),
+                ("bathrooms", "Step of 0.5 (0 - 50)", lambda r: check_us1_rooms(r.get("bathrooms"), "bathrooms")),
+                ("listing_url", "Valid http:// or https:// URL", lambda r: check_us1_url(r.get("listing_url"))),
+                ("area_sqm", "Positive numeric area (> 0 sqm)", lambda r: check_us1_area(r.get("area_sqm"), "area_sqm")),
+                ("floor_area", "Positive numeric area (> 0 sqm)", lambda r: check_us1_area(r.get("floor_area"), "floor_area")),
             ]
-            print(f"  {'Field':<15} | {'Passed':<7} | {'Failed':<7} | {'Format Rule Checked'}")
+            print(f"  {'Field':<15} | {'Passed':<7} | {'Failed':<7} | {'Format Rule Checked'}\n  {'-' * 68}")
+            for col, summary, fn in rules:
+                fails = sum(1 for r in rows if fn(r) is not None)
+                print(f"  {col:<15} | {total - fails:<7} | {fails:<7} | {summary}")
+            malformed = [(i, r, [m for m in (fn(r) for _, _, fn in rules) if m]) for i, r in enumerate(rows)]
+            malformed = [(i, r, errs) for i, r, errs in malformed if errs]
             print("  " + "-" * 68)
-            for fname, rule_desc, checker in field_rules:
-                fails = sum(1 for r in records if checker(r) is not None)
-                print(f"  {fname:<15} | {total - fails:<7} | {fails:<7} | {rule_desc}")
-
-            fmt_err_rows = []
-            for idx, r in enumerate(records):
-                errs = [checker(r) for _, _, checker in field_rules]
-                row_errs = [e for e in errs if e]
-                if row_errs:
-                    fmt_err_rows.append((idx, r, row_errs))
-
-            print("  " + "-" * 68)
-            if fmt_err_rows:
-                for idx, r, row_errs in fmt_err_rows:
-                    print(f"  x Row #{idx + 1} [ID: {r.get('property_id')}]: {'; '.join(row_errs)}")
+            if malformed:
+                for i, r, errs in malformed:
+                    print(f"  x Row #{i + 1} [ID: {r.get('property_id')}]: {'; '.join(errs)}")
             else:
-                display_records(records[:10], "Sample Format-Verified Records (First 10 of 46)")
+                display_records(rows[:10], f"Sample Format-Verified Records (First 10 of {total})")
                 print(f"\n  [✓] Format/type error rows: 0 / {total} (all 8 format rules passed).")
-            _prompt("\nPress [Enter] to continue...")
+            _pause()
 
-        elif sub_choice == "4":
-            print("\n" + "-" * 70)
-            print("  AC4: IDENTIFY INVALID PROPERTY RECORDS")
-            print("-" * 70)
-            valid_recs, invalid_recs = us1_validate_records(records)
-            pass_rate = (len(valid_recs) / total * 100) if total else 0.0
-            print(f"  • Total Evaluated : {total}")
-            print(f"  • Valid Records   : {len(valid_recs)} ({pass_rate:.1f}%)")
-            print(f"  • Invalid Records : {len(invalid_recs)} ({100.0 - pass_rate:.1f}%)")
-            if invalid_recs:
-                for rej in invalid_recs:
-                    print(f"    x Row #{rej['index'] + 1} (ID: {rej['record'].get('property_id', 'UNKNOWN')}): {rej['errors']}")
-            else:
+        elif choice == "4":
+            passed_rows, failed_rows = split_us1_records(rows)
+            pct = (len(passed_rows) / total * 100) if total else 0.0
+            print(f"\n{'-' * 70}\n  AC4: IDENTIFY INVALID PROPERTY RECORDS\n{'-' * 70}")
+            print(f"  • Total: {total} | Valid: {len(passed_rows)} ({pct:.1f}%) | Invalid: {len(failed_rows)} ({100 - pct:.1f}%)")
+            for f in failed_rows:
+                print(f"    x Row #{f['index'] + 1} (ID: {f['record'].get('property_id', 'UNKNOWN')}): {f['errors']}")
+            if not failed_rows:
                 print(f"\n  [✓] Zero invalid records detected in {DATA_FILE_PATH}.")
-            _prompt("\nPress [Enter] to continue...")
+            _pause()
 
-        elif sub_choice == "5":
-            print("\n" + generate_us1_validation_report(records))
-            valid_recs, _ = us1_validate_records(records)
-            display_records(valid_recs[:15], "Validated Property Records Preview (First 15)")
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "6":
+        elif choice == "5":
+            print("\n" + build_us1_report(rows))
+            passed_rows, _ = split_us1_records(rows)
+            display_records(passed_rows[:15], "Validated Property Records Preview (First 15)")
+            _pause()
+        elif choice == "6":
             break
         else:
             print("[!] Invalid selection. Please enter 1-6.")
 
 
 def handle_detect_and_manage_duplicates() -> None:
-    """6. User Story 2: Detect & Manage Duplicate Property Records."""
-    records = fetch_raw_collected_data()
-
+    rows = fetch_raw_collected_data()
     while True:
-        print("\n" + "=" * 70)
-        print("     6. DETECT & MANAGE DUPLICATE RECORDS (USER STORY 2)")
-        print("=" * 70)
-        print(f"Dataset: {len(records)} records from {DATA_FILE_PATH}\n")
-        print("  1. Scan Dataset for Duplicate/Matching Property Pairs")
-        print("  2. Flag Duplicate Records in Memory")
-        print("  3. Generate Duplicate Detection Audit Report")
-        print("  4. Apply Deduplication Strategy & Save (Default)")
-        print("  5. Return to Main Menu")
-        print("=" * 70)
-
-        sub_choice = _prompt("Select an action (1-5) [default: 4]: ", "4")
-
-        if sub_choice == "1":
-            pairs = us2_find_duplicates(records)
-            print("\n" + "-" * 70)
-            print(f"  DUPLICATE SCAN RESULTS | Duplicate Pairs Found: {len(pairs)}")
-            print("-" * 70)
-            print("  Rules checked: [1] Exact match  [2] Same property_id  [3] Same URL + attributes  [4] Same attributes")
-            if pairs:
-                for i, p in enumerate(pairs[:15], start=1):
-                    print(
-                        f"  Match #{i}: Row {p['index_a'] + 1} ({p['property_id_a']}) <-> "
-                        f"Row {p['index_b'] + 1} ({p['property_id_b']}) [{p['reason']}]"
-                    )
+        _banner("6. DETECT & MANAGE DUPLICATE RECORDS (USER STORY 2)")
+        print(
+            f"Dataset: {len(rows)} records from {DATA_FILE_PATH}\n\n"
+            "  1. Scan Dataset for Duplicate/Matching Property Pairs\n"
+            "  2. Flag Duplicate Records in Memory\n"
+            "  3. Generate Duplicate Detection Audit Report\n"
+            "  4. Apply Deduplication Strategy & Save (Default)\n"
+            "  5. Return to Main Menu\n" + "=" * 70
+        )
+        choice = _prompt("Select an action (1-5) [default: 4]: ", "4")
+        if choice == "1":
+            pairs = locate_us2_duplicates(rows)
+            print(f"\n{'-' * 70}\n  DUPLICATE SCAN RESULTS | Duplicate Pairs Found: {len(pairs)}\n{'-' * 70}")
+            for idx, p in enumerate(pairs[:15], 1):
+                print(f"  Match #{idx}: Row {p['index_a'] + 1} ({p['property_id_a']}) <-> Row {p['index_b'] + 1} ({p['property_id_b']}) [{p['reason']}]")
+            if not pairs:
+                print(f"  [✓] Scanned all {len(rows)} records — 0 duplicate property listings found.")
+            _pause()
+        elif choice == "2":
+            flagged = {p["index_b"]: p for p in locate_us2_duplicates(rows)}
+            print(f"\n{'-' * 70}\n  IN-MEMORY DUPLICATE FLAGGING | Flagged: {len(flagged)} / {len(rows)} records\n{'-' * 70}")
+            for dup_idx, p in sorted(flagged.items()):
+                print(f"    ! Row #{dup_idx + 1} ({p['property_id_b']}) -> duplicate of Row #{p['index_a'] + 1} ({p['property_id_a']}) [{p['reason']}]")
+            if not flagged:
+                print(f"  [✓] All {len(rows)} property IDs and attribute combinations are unique (0 flagged).")
+            _pause()
+        elif choice == "3":
+            print("\n" + build_us2_report(rows))
+            _pause()
+        elif choice == "4":
+            print("\n" + build_us2_report(rows))
+            kept, dropped = purge_us2_duplicates(rows)
+            if not dropped:
+                print(f"[✓] All {len(kept)} records are unique. No deduplication required.")
             else:
-                print(f"  [✓] Scanned all {len(records)} records — 0 duplicate property listings found.")
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "2":
-            pairs = us2_find_duplicates(records)
-            dup_indices = {p["index_b"]: p for p in pairs}
-            print("\n" + "-" * 70)
-            print(f"  IN-MEMORY DUPLICATE FLAGGING | Flagged: {len(dup_indices)} / {len(records)} records")
-            print("-" * 70)
-            if dup_indices:
-                for idx, p in sorted(dup_indices.items()):
-                    print(
-                        f"    ! Row #{idx + 1} (ID: {p['property_id_b']}) -> "
-                        f"duplicate of Row #{p['index_a'] + 1} ({p['property_id_a']}) [{p['reason']}]"
-                    )
-            else:
-                print(f"  [✓] All {len(records)} property IDs and attribute combinations are unique (0 flagged).")
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "3":
-            print("\n" + generate_us2_duplicate_report(records))
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "4":
-            print("\n" + generate_us2_duplicate_report(records))
-            unique, removed = us2_remove_duplicates(records)
-            if not removed:
-                print(f"[✓] All {len(unique)} records are unique. No deduplication required.")
-                _prompt("\nPress [Enter] to continue...")
-                continue
-
-            display_records(unique, "Deduplicated Unique Records (keep_first)")
-            if _prompt("\nSave deduplicated records to Data/properties.csv? (y/n) [default: n]: ", "n").lower() == "y":
-                try:
-                    _write_records_to_csv(unique, mode="w")
-                    records = fetch_raw_collected_data()
-                    print(f"[SUCCESS] Saved {len(unique)} records to {DATA_FILE_PATH}!")
-                except OSError as exc:
-                    print(f"[!] Error writing to file: {exc}")
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "5":
+                display_records(kept, "Deduplicated Unique Records (keep_first)")
+                if _prompt("\nSave deduplicated records to Data/properties.csv? (y/n) [default: n]: ", "n").lower() == "y":
+                    _persist_rows_to_csv(kept, write_mode="w")
+                    rows = fetch_raw_collected_data()
+                    print(f"[SUCCESS] Saved {len(kept)} records to {DATA_FILE_PATH}!")
+            _pause()
+        elif choice == "5":
             break
         else:
             print("[!] Invalid selection. Please enter 1-5.")
 
 
 def handle_identify_missing_property_information() -> None:
-    """7. User Story 3: Identify Missing Property Information."""
-    records = fetch_raw_collected_data()
-
+    rows = fetch_raw_collected_data()
     while True:
-        print("\n" + "=" * 70)
-        print("      7. IDENTIFY MISSING INFORMATION (USER STORY 3)")
-        print("=" * 70)
-        print("  1. Field-Level Missing Counts & Percentages")
-        print("  2. List Incomplete Property Records")
-        print("  3. Display Missing Information Matrix")
-        print("  4. Generate Missing-Data Audit Report (Default)")
-        print("  5. Return to Main Menu")
-        print("=" * 70)
-
-        sub_choice = _prompt("Select an operation (1-5) [default: 4]: ", "4")
-
-        if sub_choice == "1":
-            total = len(records)
-            summary = us3_missing_field_summary(records, SCHEMA_FIELDS)
-            comp = us3_completeness_percentage(records, SCHEMA_FIELDS)
-            print("\n" + "-" * 70)
-            print(f"  • Total Records: {total} | Overall 9-Column Completeness: {comp:.2f}%")
-            print("-" * 70)
-            print(f"  {'Field':<18} | {'Filled':<8} | {'Missing':<8} | {'Missing %'}")
-            print("  " + "-" * 52)
-            for f in SCHEMA_FIELDS:
-                cnt = summary.get(f, 0)
-                pct = (cnt / total * 100.0) if total else 0.0
-                print(f"  {f:<18} | {total - cnt:<8} | {cnt:<8} | {pct:>6.1f}%")
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "2":
-            incompletes = us3_identify_incomplete_records(records, SCHEMA_FIELDS)
-            print("\n" + "-" * 70)
-            print(f"  • Found {len(incompletes)} incomplete record(s) across {len(records)} rows.")
-            print("-" * 70)
-            if incompletes:
-                for item in incompletes[:15]:
-                    print(f"    Row #{item['row']} [ID: {item['property_id'] or 'NO ID'}]: {', '.join(item['missing_fields'])}")
-            else:
+        _banner("7. IDENTIFY MISSING INFORMATION (USER STORY 3)")
+        print(
+            "  1. Field-Level Missing Counts & Percentages\n"
+            "  2. List Incomplete Property Records\n"
+            "  3. Display Missing Information Matrix\n"
+            "  4. Generate Missing-Data Audit Report (Default)\n"
+            "  5. Return to Main Menu\n" + "=" * 70
+        )
+        choice = _prompt("Select an operation (1-5) [default: 4]: ", "4")
+        if choice == "1":
+            total = len(rows)
+            counts = tally_us3_missing_fields(rows, SCHEMA_FIELDS)
+            pct = compute_us3_completeness(rows, SCHEMA_FIELDS)
+            print(f"\n{'-' * 70}\n  • Total Records: {total} | Overall 9-Column Completeness: {pct:.2f}%\n{'-' * 70}")
+            print(f"  {'Field':<18} | {'Filled':<8} | {'Missing':<8} | {'Missing %'}\n  {'-' * 52}")
+            for col in SCHEMA_FIELDS:
+                m = counts.get(col, 0)
+                print(f"  {col:<18} | {total - m:<8} | {m:<8} | {(m / total * 100.0) if total else 0.0:>6.1f}%")
+            _pause()
+        elif choice == "2":
+            inc = find_us3_incomplete_rows(rows, SCHEMA_FIELDS)
+            print(f"\n{'-' * 70}\n  • Found {len(inc)} incomplete record(s) across {len(rows)} rows.\n{'-' * 70}")
+            for item in inc[:15]:
+                print(f"    Row #{item['row']} [ID: {item['property_id'] or 'NO ID'}]: {', '.join(item['missing_fields'])}")
+            if not inc:
                 print("  [✓] Every record has all 9 columns populated (0 incomplete rows).")
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "3":
-            print("\n" + "-" * 80)
-            print("  MISSING INFORMATION MATRIX (✓ = Present, ✗ = Missing)")
-            print("-" * 80)
-            short_cols = [
+            _pause()
+        elif choice == "3":
+            cols = [
                 ("ID", "property_id"), ("Type", "property_type"), ("Loc", "location"),
                 ("Price", "price"), ("Bed", "bedrooms"), ("Bath", "bathrooms"),
                 ("URL", "listing_url"), ("Sqm", "area_sqm"), ("Flr", "floor_area"),
             ]
-            hdr = f"  {'Row':<4} | {'Property ID':<20} | " + " ".join(f"{lbl:<5}" for lbl, _ in short_cols)
-            print(hdr)
-            print("  " + "-" * (len(hdr) - 2))
-            for idx, r in enumerate(records[:20], start=1):
-                marks = " ".join(
-                    f"{'✗':<5}" if us3_is_missing(r.get(col)) else f"{'✓':<5}"
-                    for _, col in short_cols
-                )
-                print(f"  {idx:<4} | {str(r.get('property_id', 'NO ID'))[:20]:<20} | {marks}")
-            if len(records) > 20:
-                print(f"  ... ({len(records) - 20} additional complete rows omitted)")
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "4":
-            print("\n" + generate_us3_missing_data_report(records))
-            _prompt("\nPress [Enter] to continue...")
-
-        elif sub_choice == "5":
+            hdr = f"  {'Row':<4} | {'Property ID':<20} | " + " ".join(f"{lbl:<5}" for lbl, _ in cols)
+            print(f"\n{'-' * 80}\n  MISSING INFORMATION MATRIX (✓ = Present, ✗ = Missing)\n{'-' * 80}\n{hdr}\n  {'-' * (len(hdr) - 2)}")
+            for n, r in enumerate(rows[:20], 1):
+                marks = " ".join(f"{'✗':<5}" if is_us3_value_missing(r.get(k)) else f"{'✓':<5}" for _, k in cols)
+                print(f"  {n:<4} | {str(r.get('property_id', 'NO ID'))[:20]:<20} | {marks}")
+            if len(rows) > 20:
+                print(f"  ... ({len(rows) - 20} additional complete rows omitted)")
+            _pause()
+        elif choice == "4":
+            print("\n" + build_us3_report(rows))
+            _pause()
+        elif choice == "5":
             break
         else:
             print("[!] Invalid selection. Please enter 1-5.")
 
 
 def handle_clean_property_data() -> None:
-    """8. User Story 4: Property Data Cleaning."""
-    print("\n" + "=" * 70)
-    print("          8. CLEAN PROPERTY DATA (USER STORY 4)")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    print(generate_cleaning_report(records))
-
-    cleaned, _, _ = clean_records(records)
+    _banner("8. CLEAN PROPERTY DATA (USER STORY 4)")
+    rows = fetch_raw_collected_data()
+    print(generate_cleaning_report(rows))
+    cleaned_batch, _, _ = clean_records(rows)
     if _prompt("\nSave cleaned records to Data/cleaned_properties.csv? (y/n) [default: y]: ", "y").lower() != "n":
-        saved = store_cleaned_records(cleaned)
-        print(f"[SUCCESS] Stored {len(cleaned)} cleaned records to {saved}")
+        print(f"[SUCCESS] Stored {len(cleaned_batch)} cleaned records to {store_cleaned_records(cleaned_batch)}")
 
 
 def handle_standardise_data_formats() -> None:
-    """9. User Story 5: Data Format Standardisation."""
-    print("\n" + "=" * 70)
-    print("        9. STANDARDISE DATA FORMATS (USER STORY 5)")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    print(generate_standardisation_report(records))
-
-    standardised, _ = standardise_records(records)
+    _banner("9. STANDARDISE DATA FORMATS (USER STORY 5)")
+    rows = fetch_raw_collected_data()
+    print(generate_standardisation_report(rows))
+    formatted_batch, _ = standardise_records(rows)
     if _prompt("\nSave standardised records to Data/standardised_properties.csv? (y/n) [default: y]: ", "y").lower() != "n":
-        saved = store_standardised_records(standardised)
-        print(f"[SUCCESS] Stored {len(standardised)} standardised records to {saved}")
+        print(f"[SUCCESS] Stored {len(formatted_batch)} standardised records to {store_standardised_records(formatted_batch)}")
 
 
 def handle_classify_property_categories() -> None:
-    """10. User Story 6: Property Category Classification."""
-    print("\n" + "=" * 70)
-    print("      10. CLASSIFY PROPERTY CATEGORIES (USER STORY 6)")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    print(generate_classification_report(records))
-
-    flagged = identify_missing_or_unknown_categories(records)
-    if flagged:
-        print(f"\n[!] Missing or unknown categories detected ({len(flagged)}):")
-        for item in flagged:
-            print(f"    Row {item['index'] + 1} ({item['property_id'] or 'NO ID'}): {item['reason']}")
+    _banner("10. CLASSIFY PROPERTY CATEGORIES (USER STORY 6)")
+    rows = fetch_raw_collected_data()
+    print(generate_classification_report(rows))
+    for item in identify_missing_or_unknown_categories(rows):
+        print(f"    ! Row {item['index'] + 1} ({item['property_id'] or 'NO ID'}): {item['reason']}")
 
 
 def handle_validate_property_prices_story() -> None:
-    """11. User Story 7: Property Price Validation."""
-    print("\n" + "=" * 70)
-    print("        11. VALIDATE PROPERTY PRICES (USER STORY 7)")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    print(generate_price_validation_report(records))
-
-    valid_only, _ = filter_valid_price_records(records)
-    display_records(valid_only[:10], "Sample Records Approved for Price Analysis (First 10)")
+    _banner("11. VALIDATE PROPERTY PRICES (USER STORY 7)")
+    rows = fetch_raw_collected_data()
+    print(generate_price_validation_report(rows))
+    approved, _ = filter_valid_price_records(rows)
+    display_records(approved[:10], "Sample Records Approved for Price Analysis (First 10)")
 
 
 def handle_standardise_property_locations() -> None:
-    """12. User Story 8: Property Location Standardisation."""
-    print("\n" + "=" * 70)
-    print("     12. STANDARDISE PROPERTY LOCATIONS (USER STORY 8)")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    print(generate_location_standardisation_report(records))
-    standardise_location_records(records)
+    _banner("12. STANDARDISE PROPERTY LOCATIONS (USER STORY 8)")
+    rows = fetch_raw_collected_data()
+    print(generate_location_standardisation_report(rows))
+    standardise_location_records(rows)
 
 
 def handle_manage_processed_property_data() -> None:
-    """13. User Story 9: Processed Property Data Management."""
-    print("\n" + "=" * 70)
-    print("     13. MANAGE PROCESSED PROPERTY DATA (USER STORY 9)")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    print(generate_data_management_report(records))
-
+    _banner("13. MANAGE PROCESSED PROPERTY DATA (USER STORY 9)")
+    rows = fetch_raw_collected_data()
+    print(generate_data_management_report(rows))
     if _prompt(
-        "\nPersist separate original & processed datasets (Data/original_properties.csv & Data/processed_properties.csv)? (y/n) [default: y]: ",
+        "\nPersist original & processed datasets (Data/original_properties.csv & Data/processed_properties.csv)? (y/n) [default: y]: ",
         "y",
     ).lower() != "n":
-        manager = ProcessedPropertyManager()
-        summary = manager.ingest_and_process(records, persist=True)
-        print(
-            f"[SUCCESS] Stored {summary['total']} originals to {manager.original_store_path} "
-            f"and {summary['processed']} validated records to {manager.processed_store_path}."
-        )
-        loc_filter = _prompt("\nOptional: Enter a city/location to filter processed records [Enter to skip]: ")
-        if loc_filter:
-            filtered = manager.get_processed(location=loc_filter)
-            display_records(filtered, f"Processed Records Matching '{loc_filter}'")
+        mgr = ProcessedPropertyManager()
+        counts = mgr.ingest_and_process(rows, persist=True)
+        print(f"[SUCCESS] Stored {counts['total']} originals and {counts['processed']} processed records.")
+        city_query = _prompt("\nOptional: Enter a city/location to filter processed records [Enter to skip]: ")
+        if city_query:
+            display_records(mgr.get_processed(location=city_query), f"Processed Records Matching '{city_query}'")
 
-
-# ==============================================================================
-# [3] COMPARE, TEST & VIEW REPORTS (OPTIONS 14-16)
-# ==============================================================================
 
 def handle_compare_property_records() -> None:
-    """14. Compare Two Property Records Side-by-Side."""
-    print("\n" + "=" * 70)
-    print("                 14. COMPARE PROPERTY RECORDS")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    if len(records) < 2:
+    _banner("14. COMPARE PROPERTY RECORDS")
+    rows = fetch_raw_collected_data()
+    if len(rows) < 2:
         print("[!] Need at least 2 stored records to compare.")
         return
-
-    for idx, r in enumerate(records[:10]):
-        print(f"  [{idx}] ID: {r.get('property_id'):<16} | {r.get('property_type'):<10} | {r.get('location'):<20} | £{r.get('price')}")
-
-    try:
-        rec_a = records[int(_prompt("\nSelect index for Record A [default: 0]: ", "0"))]
-        rec_b = records[int(_prompt("Select index for Record B [default: 1]: ", "1"))]
-    except (ValueError, IndexError):
-        print("[!] Invalid index; comparing records 0 and 1.")
-        rec_a, rec_b = records[0], records[1]
-
-    res = compare_property_records(rec_a, rec_b)
-    print("\n" + format_comparison_table(rec_a, rec_b, res))
-    print(f"  • Matching Fields  : {', '.join(res.get('matching_fields', [])) or 'None'}")
-    print(f"  • Differing Fields : {', '.join(res.get('differing_fields', [])) or 'None'}")
-    print(f"  • Similarity Score : {res.get('similarity_score', 0):.1f}%")
+    for i, r in enumerate(rows[:10]):
+        print(f"  [{i}] ID: {r.get('property_id'):<16} | {r.get('property_type'):<10} | {r.get('location'):<20} | £{r.get('price')}")
+    idx_a = _resolve_row_index(_prompt("\nSelect index for Record A [default: 0]: ", "0"), len(rows))
+    idx_b = _resolve_row_index(_prompt("Select index for Record B [default: 1]: ", "1"), len(rows))
+    rec_a, rec_b = (rows[0], rows[1]) if (idx_a is None or idx_b is None) else (rows[idx_a], rows[idx_b])
+    comp = compare_property_records(rec_a, rec_b)
+    print("\n" + format_comparison_table(rec_a, rec_b, comp))
+    print(f"  • Identical Fields : {', '.join(comp.get('identical_fields', [])) or 'None'}")
+    print(f"  • Differing Fields : {', '.join(comp.get('differing_fields', [])) or 'None'}")
     print("=" * 70)
 
 
 def handle_run_data_processing_test_suites() -> None:
-    """15. Run Automated Quality Tests (36 User Story Tests + QA Methodologies + Coverage)."""
     while True:
-        print("\n" + "=" * 70)
-        print("            15. RUN AUTOMATED QUALITY TEST SUITES")
-        print("=" * 70)
-        print("  1. Run All 36 User Story Test Cases (US1-US9: 4 per story) [Default]")
-        print("  2. Run Tests for a Specific User Story (US1-US9)")
-        print("  3. Run Specification & White-Box Tests (BVA, Category Partition, White-Box)")
-        print("  4. Run Random Fuzzing, Symbolic & Concolic Tests")
-        print("  5. Run Complete Test Suite & Generate Coverage Report")
-        print("  6. Return to Main Menu")
-        print("=" * 70)
-
-        sub_choice = _prompt("Select a test suite (1-6) [default: 1]: ", "1")
-        loader = unittest.TestLoader()
-        runner = unittest.TextTestRunner(verbosity=2)
-
-        if sub_choice == "1":
-            print("\n[*] Running all 36 User Story test cases (US1-US9)...")
-            suite = loader.discover("tests/269045311/user_stories", pattern="test_us*.py")
-            runner.run(suite)
-
-        elif sub_choice == "2":
-            for key, (label, _) in USER_STORY_TEST_FILES.items():
-                print(f"    [{key}] {label}")
-            story_num = _prompt("Select User Story (1-9) [default: 1]: ", "1")
-            if story_num in USER_STORY_TEST_FILES:
-                label, pattern = USER_STORY_TEST_FILES[story_num]
-                print(f"\n[*] Running 4 test cases for {label}...")
-                suite = loader.discover("tests/269045311/user_stories", pattern=pattern)
-                runner.run(suite)
+        _banner("15. RUN AUTOMATED QUALITY TEST SUITES")
+        print(
+            "  1. Run All 36 User Story Test Cases (US1-US9: 4 per story) [Default]\n"
+            "  2. Run Tests for a Specific User Story (US1-US9)\n"
+            "  3. Run Specification & White-Box Tests (BVA, Category Partition, White-Box)\n"
+            "  4. Run Random Fuzzing, Symbolic & Concolic Tests\n"
+            "  5. Run Complete Test Suite & Generate Coverage Report\n"
+            "  6. Return to Main Menu\n" + "=" * 70
+        )
+        choice = _prompt("Select a test suite (1-6) [default: 1]: ", "1")
+        loader, runner = unittest.TestLoader(), unittest.TextTestRunner(verbosity=2)
+        if choice == "1":
+            runner.run(loader.discover("tests/269045311/user_stories", pattern="test_us*.py"))
+        elif choice == "2":
+            for sid, (lbl, _) in STORY_SUITE_LOOKUP.items():
+                print(f"    [{sid}] {lbl}")
+            picked = _prompt("Select User Story (1-9) [default: 1]: ", "1")
+            if picked in STORY_SUITE_LOOKUP:
+                runner.run(loader.discover("tests/269045311/user_stories", pattern=STORY_SUITE_LOOKUP[picked][1]))
             else:
                 print("[!] Invalid story number. Please enter 1-9.")
-
-        elif sub_choice == "3":
-            print("\n[*] Running Black-Box Specification & White-Box Coverage Tests...")
-            combined = unittest.TestSuite([
+        elif choice == "3":
+            runner.run(unittest.TestSuite([
                 loader.discover("tests/269045311/black_box_Specification", pattern="test_*.py"),
                 loader.discover("tests/269045311/white_box", pattern="test_*.py"),
-            ])
-            runner.run(combined)
-
-        elif sub_choice == "4":
-            print("\n[*] Running Fuzzing, Symbolic Execution & Concolic Tests...")
-            combined = unittest.TestSuite([
+            ]))
+        elif choice == "4":
+            runner.run(unittest.TestSuite([
                 loader.discover("tests/269045311/black_box_random", pattern="test_*.py"),
                 loader.discover("tests/269045311/symbolic_execution", pattern="test_*.py"),
                 loader.discover("tests/269045311/concolic_testing", pattern="test_*.py"),
-            ])
-            runner.run(combined)
-
-        elif sub_choice == "5":
-            print("\n[*] Executing Test Suites and Computing Statement Coverage...")
+            ]))
+        elif choice == "5":
             import run_tests_with_coverage
             run_tests_with_coverage.main()
-
-        elif sub_choice == "6":
+        elif choice == "6":
             break
         else:
             print("[!] Invalid selection. Please enter 1-6.")
 
 
 def handle_view_data_processing_summary_and_reports() -> None:
-    """16. View Overall Data Processing Summary & Full 9-Story Pipeline."""
-    print("\n" + "=" * 70)
-    print("        16. VIEW DATA PROCESSING SUMMARY & REPORTS")
-    print("=" * 70)
-    records = fetch_raw_collected_data()
-    print("\n" + format_executive_summary_report(records))
-
+    _banner("16. VIEW DATA PROCESSING SUMMARY & REPORTS")
+    rows = fetch_raw_collected_data()
+    print("\n" + format_executive_summary_report(rows))
     if _prompt("\nAlso run the full 9-User-Story processing pipeline? (y/n) [default: n]: ", "n").lower() == "y":
-        run_user_stories_pipeline(records)
+        execute_full_story_pipeline(rows)
     print("=" * 70)
 
 
@@ -896,20 +680,20 @@ DATA_PROCESSING_MENU = """
   16. View Overall Summary & Reports     (dashboard & pipeline)"""
 
 DATA_PROCESSING_HANDLERS = {
-    "1": handle_import_and_process_stored_properties,
-    "2": handle_merge_external_sources,
-    "3": handle_manual_student_property_entry,
-    "4": handle_extract_property_data_from_urls,
-    "5": handle_validate_property_records,
-    "6": handle_detect_and_manage_duplicates,
-    "7": handle_identify_missing_property_information,
-    "8": handle_clean_property_data,
-    "9": handle_standardise_data_formats,
-    "10": handle_classify_property_categories,
-    "11": handle_validate_property_prices_story,
-    "12": handle_standardise_property_locations,
-    "13": handle_manage_processed_property_data,
-    "14": handle_compare_property_records,
-    "15": handle_run_data_processing_test_suites,
-    "16": handle_view_data_processing_summary_and_reports,
+    "1": _guarded_handler("Load Stored Properties")(handle_import_and_process_stored_properties),
+    "2": _guarded_handler("Merge External Sources")(handle_merge_external_sources),
+    "3": _guarded_handler("Manual Student Entry")(handle_manual_student_property_entry),
+    "4": _guarded_handler("Extract From URLs")(handle_extract_property_data_from_urls),
+    "5": _guarded_handler("US1 Record Validation")(handle_validate_property_records),
+    "6": _guarded_handler("US2 Duplicate Detection")(handle_detect_and_manage_duplicates),
+    "7": _guarded_handler("US3 Missing Data")(handle_identify_missing_property_information),
+    "8": _guarded_handler("US4 Data Cleaning")(handle_clean_property_data),
+    "9": _guarded_handler("US5 Format Standardisation")(handle_standardise_data_formats),
+    "10": _guarded_handler("US6 Category Classification")(handle_classify_property_categories),
+    "11": _guarded_handler("US7 Price Validation")(handle_validate_property_prices_story),
+    "12": _guarded_handler("US8 Location Standardisation")(handle_standardise_property_locations),
+    "13": _guarded_handler("US9 Processed Data Management")(handle_manage_processed_property_data),
+    "14": _guarded_handler("Compare Properties")(handle_compare_property_records),
+    "15": _guarded_handler("Quality Test Suites")(handle_run_data_processing_test_suites),
+    "16": _guarded_handler("Processing Summary")(handle_view_data_processing_summary_and_reports),
 }

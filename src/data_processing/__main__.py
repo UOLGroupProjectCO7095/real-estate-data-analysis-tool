@@ -1,16 +1,3 @@
-"""
-Command-line runner for all nine Data Processing user stories.
-
-    python -m src.data_processing                 # interactive menu
-    python -m src.data_processing --story 7       # one user story report (1..9)
-    python -m src.data_processing --pipeline      # full pipeline -> Data/processed_properties.csv
-    python -m src.data_processing --file Data/properties.csv --story 1
-
-Pipeline: Missing data (US3) -> Standardisation (US5) -> Location Standardisation (US8)
-          -> Cleaning (US4) -> Price Validation (US7) -> Duplicates (US2)
-          -> Validation (US1) -> Classification (US6) -> Data Management (US9)
-"""
-
 import argparse
 
 from .common import DEFAULT_DATA_FILE, OPTIONAL_FIELDS, OUTPUT_FILE, REQUIRED_FIELDS, load_properties, save_properties
@@ -50,76 +37,85 @@ STORIES = {
 
 
 def run_pipeline(records, output_file=OUTPUT_FILE):
-    # Attach source_ref_id to track original -> processed lineage across the pipeline (US9 AC4)
-    tagged_inputs = []
-    for idx, rec in enumerate(records):
-        row = dict(rec) if isinstance(rec, dict) else rec
-        if isinstance(row, dict):
-            row.setdefault("source_ref_id", f"ORIG-{idx + 1:04d}")
-        tagged_inputs.append(row)
-    ref_by_index = {
-        idx: f"ORIG-{idx + 1:04d}" for idx in range(len(records))
+    """Run all nine processing stages in order and write out the final dataset."""
+    lineage_by_pos = {
+        row_pos: f"ORIG-{row_pos + 1:04d}" for row_pos in range(len(records))
     }
 
     if output_file:
         store_original_records(records)
     print(generate_missing_data_report(records))
 
-    standardised, issues = standardise_records(records)
-    print(f"\n[US5] Standardisation: {len(standardised)} records, {len(issues)} with values left for cleaning")
+    formatted_rows, format_warnings = standardise_records(records)
+    print(
+        f"\n[US5] Standardisation: {len(formatted_rows)} records, "
+        f"{len(format_warnings)} with values left for cleaning"
+    )
     if output_file:
-        store_standardised_records(standardised)
+        store_standardised_records(formatted_rows)
 
-    loc_standardised = standardise_location_records(standardised)
-    print(f"[US8] Location Standardisation: {len(loc_standardised)} records standardised")
+    location_ready_rows = standardise_location_records(formatted_rows)
+    print(f"[US8] Location Standardisation: {len(location_ready_rows)} records standardised")
 
-    cleaned, removed, _ = clean_records(loc_standardised)
-    print(f"[US4] Cleaning: {len(cleaned)} kept, {len(removed)} removed")
-    for entry in removed:
-        print(f"      - {entry['record'].get('property_id') or 'NO ID'}: {entry['reason']}")
+    sanitised_rows, dropped_rows, _ = clean_records(location_ready_rows)
+    print(f"[US4] Cleaning: {len(sanitised_rows)} kept, {len(dropped_rows)} removed")
+    for dropped_item in dropped_rows:
+        print(f"      - {dropped_item['record'].get('property_id') or 'NO ID'}: {dropped_item['reason']}")
     if output_file:
-        store_cleaned_records(cleaned)
+        store_cleaned_records(sanitised_rows)
 
-    # Map surviving cleaned records back to their original source_ref_id
-    removed_indices = {entry["index"] for entry in removed}
-    kept_refs = [ref_by_index[i] for i in range(len(loc_standardised)) if i not in removed_indices]
-    for rec, ref_id in zip(cleaned, kept_refs):
-        rec["_source_ref_id"] = ref_id
+    # Carry original row references forward so surviving records stay linked to originals
+    dropped_positions = {dropped_item["index"] for dropped_item in dropped_rows}
+    surviving_codes = [
+        lineage_by_pos[pos] for pos in range(len(location_ready_rows)) if pos not in dropped_positions
+    ]
+    for row_obj, lineage_code in zip(sanitised_rows, surviving_codes):
+        row_obj["_source_ref_id"] = lineage_code
 
-    price_valid, price_flagged = filter_valid_price_records(cleaned)
-    print(f"[US7] Price Validation: {len(price_valid)} valid, {len(price_flagged)} flagged")
+    price_approved_rows, price_rejected_rows = filter_valid_price_records(sanitised_rows)
+    print(f"[US7] Price Validation: {len(price_approved_rows)} valid, {len(price_rejected_rows)} flagged")
 
-    # Strip temporary _source_ref_id before duplicate comparison & schema validation, keeping mapping
-    ref_lookup = {id(rec): rec.pop("_source_ref_id", None) for rec in price_valid}
+    # Pop the temporary key before duplicate checking so it doesn't interfere with exact-match checks
+    code_by_identity = {
+        id(row_obj): row_obj.pop("_source_ref_id", None) for row_obj in price_approved_rows
+    }
 
-    unique, duplicates = remove_duplicates(price_valid)
-    print(f"[US2] Duplicates: {len(duplicates)} removed, {len(unique)} unique")
-    for record in duplicates:
-        print(f"      - {record.get('property_id')}")
+    deduplicated_rows, duplicate_rows = remove_duplicates(price_approved_rows)
+    print(f"[US2] Duplicates: {len(duplicate_rows)} removed, {len(deduplicated_rows)} unique")
+    for dup_row in duplicate_rows:
+        print(f"      - {dup_row.get('property_id')}")
 
-    valid, invalid = validate_records(unique)
-    print(f"[US1] Validation: {len(valid)} valid, {len(invalid)} invalid")
-    for entry in invalid:
-        print(f"      - {entry['record'].get('property_id')}: {'; '.join(entry['errors'])}")
+    schema_valid_rows, schema_invalid_rows = validate_records(deduplicated_rows)
+    print(f"[US1] Validation: {len(schema_valid_rows)} valid, {len(schema_invalid_rows)} invalid")
+    for bad_item in schema_invalid_rows:
+        print(f"      - {bad_item['record'].get('property_id')}: {'; '.join(bad_item['errors'])}")
 
-    classified = []
-    for rec, orig_valid in zip(classify_records(valid), valid):
-        ref_id = ref_lookup.get(id(orig_valid))
-        if ref_id:
-            rec["source_ref_id"] = ref_id
-        rec["processing_status"] = STATUS_PROCESSED
-        classified.append(rec)
+    final_dataset = []
+    for classified_row, source_valid_row in zip(classify_records(schema_valid_rows), schema_valid_rows):
+        lineage_code = code_by_identity.get(id(source_valid_row))
+        if lineage_code:
+            classified_row["source_ref_id"] = lineage_code
+        classified_row["processing_status"] = STATUS_PROCESSED
+        final_dataset.append(classified_row)
 
     print()
-    print(generate_classification_report(valid))
+    print(generate_classification_report(schema_valid_rows))
     print()
     print(generate_data_management_report(records))
 
     if output_file:
-        optional_cols = [f for f in OPTIONAL_FIELDS if any(f in r for r in classified)]
-        out_fields = list(REQUIRED_FIELDS) + optional_cols + CLASSIFICATION_FIELDS + ["source_ref_id", "processing_status"]
-        print(f"\nProcessed dataset saved to: {save_properties(classified, output_file, fields=out_fields)}")
-    return classified
+        included_area_cols = [
+            opt_col for opt_col in OPTIONAL_FIELDS if any(opt_col in row for row in final_dataset)
+        ]
+        csv_columns = (
+            list(REQUIRED_FIELDS)
+            + included_area_cols
+            + CLASSIFICATION_FIELDS
+            + ["source_ref_id", "processing_status"]
+        )
+        saved_location = save_properties(final_dataset, output_file, fields=csv_columns)
+        print(f"\nProcessed dataset saved to: {saved_location}")
+    return final_dataset
 
 
 def interactive(records):
@@ -127,36 +123,36 @@ def interactive(records):
         print("\n" + "=" * 60)
         print("PROPERTY DATA PROCESSING - USER STORIES (1-9)")
         print("=" * 60)
-        for key, (name, _) in STORIES.items():
-            print(f" {key}. User Story {key}: {name}")
+        for story_key, (story_title, _) in STORIES.items():
+            print(f" {story_key}. User Story {story_key}: {story_title}")
         print("10. Run full processing pipeline")
         print(" 0. Exit")
-        choice = input("Select an option: ").strip()
-        if choice == "0":
+        selected_opt = input("Select an option: ").strip()
+        if selected_opt == "0":
             break
-        if choice in STORIES:
-            print(STORIES[choice][1](records))
-        elif choice == "10":
+        if selected_opt in STORIES:
+            print(STORIES[selected_opt][1](records))
+        elif selected_opt == "10":
             run_pipeline(records)
         else:
             print("Invalid option, please try again.")
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Property Data Processing - User Stories")
-    parser.add_argument("--file", default=DEFAULT_DATA_FILE, help="CSV file of property records")
-    parser.add_argument("--story", choices=list(STORIES), help="run the report for one user story")
-    parser.add_argument("--pipeline", action="store_true", help="run the full processing pipeline")
-    args = parser.parse_args(argv)
+    cli_parser = argparse.ArgumentParser(description="Property Data Processing - User Stories")
+    cli_parser.add_argument("--file", default=DEFAULT_DATA_FILE, help="CSV file of property records")
+    cli_parser.add_argument("--story", choices=list(STORIES), help="run the report for one user story")
+    cli_parser.add_argument("--pipeline", action="store_true", help="run the full processing pipeline")
+    parsed_args = cli_parser.parse_args(argv)
 
-    records = load_properties(args.file)
-    print(f"Loaded {len(records)} records from {args.file}")
-    if args.story:
-        print(STORIES[args.story][1](records))
-    elif args.pipeline:
-        run_pipeline(records)
+    input_records = load_properties(parsed_args.file)
+    print(f"Loaded {len(input_records)} records from {parsed_args.file}")
+    if parsed_args.story:
+        print(STORIES[parsed_args.story][1](input_records))
+    elif parsed_args.pipeline:
+        run_pipeline(input_records)
     else:
-        interactive(records)
+        interactive(input_records)
 
 
 if __name__ == "__main__":

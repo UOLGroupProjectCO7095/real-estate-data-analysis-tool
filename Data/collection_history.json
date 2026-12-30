@@ -39,6 +39,86 @@
       "target_csv_path": "C:\\Users\\sasid\\AppData\\Local\\Temp\\tmpwo92c24w\\interactive_collected.csv",
       "status": "success",
       "notes": ""
+    },
+    {
+      "history_id": "2e377c8e",
+      "activity_type": "automated_collection",
+      "collected_at": "2026-12-29T20:16:33+00:00",
+      "collection_date": "2026-12-29",
+      "collection_time": "20:16:33",
+      "properties_collected": 1,
+      "total_extracted": 1,
+      "duplicates_skipped": 0,
+      "records_persisted": 1,
+      "sources_evaluated": 1,
+      "sources_succeeded": 1,
+      "sources_failed": 0,
+      "source_names": [
+        "Cardiff Feed"
+      ],
+      "target_csv_path": "C:\\Users\\sasid\\AppData\\Local\\Temp\\tmpl2uybonm\\interactive_collected.csv",
+      "status": "success",
+      "notes": ""
+    },
+    {
+      "history_id": "33c6bca8",
+      "activity_type": "automated_collection",
+      "collected_at": "2026-12-29T20:16:33+00:00",
+      "collection_date": "2026-12-29",
+      "collection_time": "20:16:33",
+      "properties_collected": 0,
+      "total_extracted": 1,
+      "duplicates_skipped": 1,
+      "records_persisted": 0,
+      "sources_evaluated": 1,
+      "sources_succeeded": 1,
+      "sources_failed": 0,
+      "source_names": [
+        "Cardiff Feed"
+      ],
+      "target_csv_path": "C:\\Users\\sasid\\AppData\\Local\\Temp\\tmpl2uybonm\\interactive_collected.csv",
+      "status": "success",
+      "notes": ""
+    },
+    {
+      "history_id": "32526462",
+      "activity_type": "automated_collection",
+      "collected_at": "2026-12-29T20:17:57+00:00",
+      "collection_date": "2026-12-29",
+      "collection_time": "20:17:57",
+      "properties_collected": 1,
+      "total_extracted": 1,
+      "duplicates_skipped": 0,
+      "records_persisted": 1,
+      "sources_evaluated": 1,
+      "sources_succeeded": 1,
+      "sources_failed": 0,
+      "source_names": [
+        "Cardiff Feed"
+      ],
+      "target_csv_path": "C:\\Users\\sasid\\AppData\\Local\\Temp\\tmp9yi_x52k\\interactive_collected.csv",
+      "status": "success",
+      "notes": ""
+    },
+    {
+      "history_id": "f0583b5b",
+      "activity_type": "automated_collection",
+      "collected_at": "2026-12-29T20:17:57+00:00",
+      "collection_date": "2026-12-29",
+      "collection_time": "20:17:57",
+      "properties_collected": 0,
+      "total_extracted": 1,
+      "duplicates_skipped": 1,
+      "records_persisted": 0,
+      "sources_evaluated": 1,
+      "sources_succeeded": 1,
+      "sources_failed": 0,
+      "source_names": [
+        "Cardiff Feed"
+      ],
+      "target_csv_path": "C:\\Users\\sasid\\AppData\\Local\\Temp\\tmp9yi_x52k\\interactive_collected.csv",
+      "status": "success",
+      "notes": ""
     }
   ]
 }
