@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: 259053956/test/user_stories/test_s2_us2_location_extraction.py
+# File: sja66/test/user_stories/test_s2_us2_location_extraction.py
 # Purpose: Acceptance tests for Sprint 02 User Story 2
 #          (Property Location Extraction: identify, extract city/area/postcode, store, missing).
 # ==============================================================================
 
-"""Sprint 02 User Story 2 Tests (Student ID: 259053956)."""
+"""Sprint 02 User Story 2 Tests (Student ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path

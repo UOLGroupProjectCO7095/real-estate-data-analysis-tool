@@ -1,7 +1,7 @@
 # ==============================================================================
-# File: 259053956/test/whitebox/concolic_testing/test_concolic_testing.py
+# File: sja66/test/whitebox/concolic_testing/test_concolic_testing.py
 # Purpose: Concolic Testing (Concrete + Symbolic execution with constraint negation)
-#          for Sprint 01-03 Data Collection validators & extractors (Student ID: 259053956).
+#          for Sprint 01-03 Data Collection validators & extractors (Student ID: sja66).
 # ==============================================================================
 
 """
@@ -9,7 +9,7 @@ Concolic Testing Engine & Suite (DART / SAGE style iterative path exploration).
 
 Technique: Concolic Testing (White-Box Concrete + Symbolic Negation).
 Targets: validate_reliability_score, extract_property_price, extract_bedrooms.
-Author: Member 1 (Data Collection - 259053956)
+Author: Member 1 (Data Collection - sja66)
 """
 
 # --- Imports ---

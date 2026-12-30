@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: 259053956/test/user_stories/test_s1_us2_csv_importer.py
+# File: sja66/test/user_stories/test_s1_us2_csv_importer.py
 # Purpose: Acceptance tests for Sprint 01 User Story 2
 #          (CSV Data Importing: upload, read, check columns, error reporting).
 # ==============================================================================
 
-"""Sprint 01 User Story 2 Tests (Student ID: 259053956)."""
+"""Sprint 01 User Story 2 Tests (Student ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path
