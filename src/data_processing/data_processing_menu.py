@@ -31,6 +31,7 @@ from .data_cleaning import (
     format_comparison_table,
     format_executive_summary_report,
     format_student_property_details,
+    handle_duplicates,
     merge_and_process_member_sources,
     process_pipeline_records,
     save_student_property_record,
@@ -54,6 +55,7 @@ from .us1_property_record_validation import (
 from .us2_duplicate_property_detection import (
     find_duplicates as locate_us2_duplicates,
     generate_duplicate_report as build_us2_report,
+    normalise_url as normalise_us2_url,
     remove_duplicates as purge_us2_duplicates,
 )
 from .us3_missing_data_identification import (
@@ -460,19 +462,66 @@ def handle_detect_and_manage_duplicates() -> None:
                 print(f"  [✓] All {len(rows)} property IDs and attribute combinations are unique (0 flagged).")
             _pause()
         elif choice == "3":
+            pairs = locate_us2_duplicates(rows)
+            total = len(rows)
+            by_reason = {r: sum(1 for p in pairs if p["reason"] == r) for r in ("exact", "property_id", "url+attributes", "attributes")}
+            distinct_ids = len({str(r.get("property_id", "")).strip().lower() for r in rows if r.get("property_id")})
+            distinct_urls = len({normalise_us2_url(r.get("listing_url")) for r in rows if normalise_us2_url(r.get("listing_url"))})
             print("\n" + build_us2_report(rows))
+            print(f"\n  RULE-BY-RULE DUPLICATE DETECTION BREAKDOWN")
+            print(f"  {'-' * 64}")
+            print(f"  {'Detection Rule':<34} | {'Matches':<9} | {'Status'}")
+            print(f"  {'-' * 64}")
+            rule_labels = (
+                ("1. Exact Full-Record Match", by_reason["exact"]),
+                ("2. Duplicate Property ID", by_reason["property_id"]),
+                ("3. Canonical URL + Same Attributes", by_reason["url+attributes"]),
+                ("4. Cross-Portal Attribute Match", by_reason["attributes"]),
+            )
+            for label, cnt in rule_labels:
+                print(f"  {label:<34} | {cnt:<9} | {'CLEAN (0)' if cnt == 0 else 'DETECTED'}")
+            print(f"  {'-' * 64}")
+            print(f"  • Distinct Property IDs : {distinct_ids} / {total} | Distinct Canonical URLs: {distinct_urls}")
             _pause()
         elif choice == "4":
-            print("\n" + build_us2_report(rows))
-            kept, dropped = purge_us2_duplicates(rows)
-            if not dropped:
-                print(f"[✓] All {len(kept)} records are unique. No deduplication required.")
+            strategies = {
+                "1": ("keep_first", "Keep earliest listing in each duplicate group"),
+                "2": ("keep_last", "Keep most recent listing in each duplicate group"),
+                "3": ("merge_records", "Merge missing fields across duplicate listings"),
+                "4": ("flag_only", "Keep all rows and attach is_duplicate flags"),
+                "5": ("remove_all", "Quarantine any listing involved in a duplicate group"),
+            }
+            print(f"\n{'-' * 70}\n  DEDUPLICATION STRATEGY EXECUTION & STORAGE REPORT\n{'-' * 70}")
+            for key, (s_name, desc) in strategies.items():
+                print(f"    [{key}] {s_name:<14} - {desc}")
+            picked = _prompt("\n  Choose strategy (1-5) [default: 1 (keep_first)]: ", "1")
+            strat_name, strat_desc = strategies.get(picked, strategies["1"])
+
+            if strat_name == "keep_first":
+                kept, dropped = purge_us2_duplicates(rows)
             else:
-                display_records(kept, "Deduplicated Unique Records (keep_first)")
-                if _prompt("\nSave deduplicated records to Data/properties.csv? (y/n) [default: n]: ", "n").lower() == "y":
-                    _persist_rows_to_csv(kept, write_mode="w")
-                    rows = fetch_raw_collected_data()
-                    print(f"[SUCCESS] Saved {len(kept)} records to {DATA_FILE_PATH}!")
+                kept, dup_entries = handle_duplicates(rows, strategy=strat_name)
+                dropped = [d["record"] for d in dup_entries]
+
+            retention = (len(kept) / len(rows) * 100.0) if rows else 100.0
+            print(f"\n  {'=' * 66}")
+            print(f"  DEDUPLICATION EXECUTION SUMMARY ({strat_name.upper()})")
+            print(f"  {'=' * 66}")
+            print(f"  • Selected Strategy   : {strat_name} ({strat_desc})")
+            print(f"  • Input Dataset Size  : {len(rows)} records")
+            print(f"  • Records Retained    : {len(kept)} ({retention:.1f}%)")
+            print(f"  • Duplicates Handled  : {len(dropped)}")
+            print(f"  • Target CSV Storage  : {DATA_FILE_PATH}")
+            print(f"  {'=' * 66}")
+
+            display_records(kept[:10], f"Retained Records Preview ({strat_name} - First 10 of {len(kept)})")
+            if not dropped and strat_name != "flag_only":
+                print(f"\n  [✓] Dataset is already 100% deduplicated ({len(kept)}/{len(rows)} unique records kept).")
+            elif _prompt(f"\n  Overwrite Data/properties.csv with {len(kept)} '{strat_name}' records? (y/n) [default: n]: ", "n").lower() == "y":
+                cleaned_out = [{k: r.get(k, "") for k in CSV_COLUMNS} for r in kept]
+                _persist_rows_to_csv(cleaned_out, write_mode="w")
+                rows = fetch_raw_collected_data()
+                print(f"  [SUCCESS] Saved {len(kept)} records to {DATA_FILE_PATH}!")
             _pause()
         elif choice == "5":
             break
