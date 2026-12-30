@@ -23,8 +23,13 @@ def main():
         mvw2_dir = os.path.join(PROJECT_ROOT, "mvw2", "test")
         fallback_dir = os.path.join(PROJECT_ROOT, "tests", "269045311")
         base_dir = mvw2_dir if os.path.isdir(mvw2_dir) else fallback_dir
+        us_dir = (
+            os.path.join(PROJECT_ROOT, "mvw2", "user_stories")
+            if os.path.isdir(os.path.join(PROJECT_ROOT, "mvw2", "user_stories"))
+            else os.path.join(base_dir, "user_stories")
+        )
         subdirs = [
-            os.path.join(base_dir, "user_stories"),
+            us_dir,
             os.path.join(base_dir, "black_box_Specification"),
             os.path.join(base_dir, "white_box"),
             os.path.join(base_dir, "black_box_random"),
