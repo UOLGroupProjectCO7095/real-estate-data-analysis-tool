@@ -1,11 +1,7 @@
 
 """Gross rental yield calculation (US-04)."""
 
-import csv
-from pathlib import Path
-
-
-DATA_FILE = Path("Data/processed_properties.csv")
+from src.analytics.average_price import load_processed_properties
 
 
 def calculate_gross_rental_yield(purchase_price, weekly_rent):
@@ -30,13 +26,9 @@ def calculate_gross_rental_yield(purchase_price, weekly_rent):
 
 
 def load_property_data():
-    """Load processed property records from the CSV file."""
+    """Load property records using shared analytics validation."""
 
-    if not DATA_FILE.exists():
-        raise FileNotFoundError(f"Dataset not found: {DATA_FILE}")
-
-    with DATA_FILE.open("r", encoding="utf-8-sig", newline="") as file:
-        return list(csv.DictReader(file))
+    return load_processed_properties()
 
 
 def get_rental_yield_records(records):

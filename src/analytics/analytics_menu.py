@@ -9,6 +9,11 @@ from src.analytics.location_comparison import run_location_comparison
 from src.analytics.investment_opportunities import run_investment_opportunities
 from src.analytics.market_visualisation import run_market_visualisation
 from src.analytics.analytical_report import run_analytical_report
+from src.analytics.average_price import load_processed_properties
+
+def run_data_validation():
+    """Run analytics data validation and display the summary."""
+    load_processed_properties()
 
 
 ANALYTICS_FEATURES = {
@@ -20,6 +25,7 @@ ANALYTICS_FEATURES = {
     "6": ("Investment Opportunity Identification (US-06)", "run_investment_opportunities"),
     "7": ("Property Market Data Visualisation (US-07)", "run_market_visualisation"),
     "8": ("Analytical Report Generation (US-08)", "run_analytical_report"),
+    "9": ("Analytics Data Validation (US-09)", "run_data_validation"),
 }
 
 

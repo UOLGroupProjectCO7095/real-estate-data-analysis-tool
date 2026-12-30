@@ -8,6 +8,10 @@ column. Combining those values would produce a misleading average.
 import csv
 import math
 from pathlib import Path
+from .data_validation import (
+    validate_property_records,
+    display_validation_summary,
+)
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -17,26 +21,27 @@ LISTING_TYPES = ("Sale", "Rental")
 
 
 def load_processed_properties(csv_path=PROCESSED_PROPERTIES_FILE):
-    """Load processed property records from the existing project CSV file.
+    """Load and validate processed property records."""
 
-    Args:
-        csv_path: Optional path override, primarily useful for testing.
-
-    Returns:
-        A list of property dictionaries.
-
-    Raises:
-        FileNotFoundError: If the processed properties CSV does not exist.
-        ValueError: If the CSV does not contain the required columns.
-    """
     with open(csv_path, "r", newline="", encoding="utf-8-sig") as csv_file:
         reader = csv.DictReader(csv_file)
+
         fields = set(reader.fieldnames or [])
         missing_fields = REQUIRED_FIELDS - fields
+
         if missing_fields:
             missing = ", ".join(sorted(missing_fields))
-            raise ValueError(f"Processed properties CSV is missing columns: {missing}")
-        return list(reader)
+            raise ValueError(
+                f"Processed properties CSV is missing columns: {missing}"
+            )
+
+        properties = list(reader)
+
+    validation_result = validate_property_records(properties)
+
+    display_validation_summary(validation_result["summary"])
+
+    return validation_result["valid_records"]
 
 
 def _parse_valid_price(value):
