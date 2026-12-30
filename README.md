@@ -81,7 +81,7 @@ Shared schema constants, strict decimal parsing, atomic CSV persistence, and str
 # Launch the standalone Data Processing interactive menu (Options 1–16)
 python src/data_processing/data_processing_menu.py
 
-# Run the full 9-User-Story pipeline (Data/properties.csv -> Data/processed_properties.csv)
+# Run the full 9-User-Story pipeline.
 python -m src.data_processing --pipeline
 
 # Sprint 01: Record Validation, Duplicate Detection & Missing Data Identification
@@ -107,7 +107,7 @@ python -m src.data_processing
 ### Data Processing tests
 
 ```powershell
-# Run all 100 Data Processing QA & User Story tests with statement coverage (84.03%)
+# Run all 100 Data Processing QA & User Story tests with statement coverage (85.66%)
 python run_tests_with_coverage.py
 
 # Run individual test suites via unittest
@@ -289,7 +289,7 @@ Five pruned Pynguin tests are marked expected failure (`@unittest.expectedFailur
 | `concolic_testing` | Concolic decision-tree exploration for price & duplicate paths (2 tests) |
 | `user_stories` | Sprint 01–03 User Story acceptance tests — US1 to US9, 4 tests per story (36 tests) |
 
-The Data Processing tests use temporary files/directories where persistence is tested, so they do not alter `Data/properties.csv`. Running `python run_tests_with_coverage.py` executes all **100 tests** (`100.0%` pass rate) and reports **84.03%** statement coverage on `src/data_processing/data_cleaning.py`.
+The Data Processing tests use temporary files/directories where persistence is tested, so they do not alter `Data/properties.csv`. Running `python run_tests_with_coverage.py` executes all **100 tests** (`100.0%` pass rate) and reports **85.66%** statement coverage on `src/data_processing/data_cleaning.py`.
 
 
 ## Project documents
