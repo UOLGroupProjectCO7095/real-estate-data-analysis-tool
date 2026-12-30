@@ -4,7 +4,7 @@
 #          (Collection Scheduling: set schedule, select dates/times, run due, next run).
 # ==============================================================================
 
-"""Sprint 03 User Story 1 Tests (Student ID: sja66)."""
+"""Sprint 03 User Story 1 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from datetime import datetime

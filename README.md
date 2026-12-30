@@ -5,7 +5,7 @@ CO7095 group project.
 
 | Module | Member | Location |
 |---|---|---|
-| Data Collection | 1 (Student ID sja66) | `src/data_collection.py`, `sja66/test/` |
+| Data Collection | 1 (Student User ID sja66) | `src/data_collection.py`, `sja66/test/` |
 | Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `tests/269045311/` |
 | Analytics | 3 (Student ID 259060099)| `src/analytics/` `tests/analytics/`|
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |

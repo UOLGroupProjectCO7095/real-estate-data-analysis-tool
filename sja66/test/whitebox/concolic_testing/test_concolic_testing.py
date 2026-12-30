@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: sja66/test/whitebox/concolic_testing/test_concolic_testing.py
 # Purpose: Concolic Testing (Concrete + Symbolic execution with constraint negation)
-#          for Sprint 01-03 Data Collection validators & extractors (Student ID: sja66).
+#          for Sprint 01-03 Data Collection validators & extractors (Student User ID: sja66).
 # ==============================================================================
 
 """

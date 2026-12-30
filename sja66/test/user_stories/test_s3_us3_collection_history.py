@@ -4,7 +4,7 @@
 #          (Collection History Tracking: record activities, date/time, counts, view).
 # ==============================================================================
 
-"""Sprint 03 User Story 3 Tests (Student ID: sja66)."""
+"""Sprint 03 User Story 3 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from datetime import datetime

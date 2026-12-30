@@ -4,7 +4,7 @@
 #          (Automated Property Data Collection: collect, extract, deduplicate, report).
 # ==============================================================================
 
-"""Sprint 01 User Story 3 Tests (Student ID: sja66)."""
+"""Sprint 01 User Story 3 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path
