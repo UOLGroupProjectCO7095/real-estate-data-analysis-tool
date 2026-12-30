@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: sja66/test/blackbox/boundary_value_analysis/test_boundary_value_analysis.py
 # Purpose: Boundary Value Analysis (BVA) & Equivalence Partitioning (EP)
-#          tests across Sprints 01-03 Data Collection APIs (Student ID: sja66).
+#          tests across Sprints 01-03 Data Collection APIs (Student User ID: sja66).
 # ==============================================================================
 
 """

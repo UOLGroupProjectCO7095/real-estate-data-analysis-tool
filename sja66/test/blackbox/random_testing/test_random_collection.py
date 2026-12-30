@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: sja66/test/blackbox/random_testing/test_random_collection.py
 # Purpose: Seeded random black-box fuzz testing across Sprints 01-03
-#          Data Collection, Extraction, Storage, and History modules (Student ID: sja66).
+#          Data Collection, Extraction, Storage, and History modules (Student User ID: sja66).
 # ==============================================================================
 
 """

@@ -4,7 +4,7 @@
 #          (CSV Data Importing: upload, read, check columns, error reporting).
 # ==============================================================================
 
-"""Sprint 01 User Story 2 Tests (Student ID: sja66)."""
+"""Sprint 01 User Story 2 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path

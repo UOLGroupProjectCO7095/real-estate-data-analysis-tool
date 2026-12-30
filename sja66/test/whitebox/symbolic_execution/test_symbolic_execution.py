@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: sja66/test/whitebox/symbolic_execution/test_symbolic_execution.py
 # Purpose: Symbolic Execution Trees, Path Conditions, and white-box test suite
-#          across Sprint 01-03 Data Collection decision logic (Student ID: sja66).
+#          across Sprint 01-03 Data Collection decision logic (Student User ID: sja66).
 # ==============================================================================
 
 """

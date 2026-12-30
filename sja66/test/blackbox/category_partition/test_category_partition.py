@@ -1,7 +1,7 @@
 # ==============================================================================
 # File: sja66/test/blackbox/category_partition/test_category_partition.py
 # Purpose: Category Partition (Ostrand & Balcer) black-box test suite
-#          across Sprints 01-03 Data Collection features (Student ID: sja66).
+#          across Sprints 01-03 Data Collection features (Student User ID: sja66).
 # ==============================================================================
 
 """

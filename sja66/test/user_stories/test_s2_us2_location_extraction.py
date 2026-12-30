@@ -4,7 +4,7 @@
 #          (Property Location Extraction: identify, extract city/area/postcode, store, missing).
 # ==============================================================================
 
-"""Sprint 02 User Story 2 Tests (Student ID: sja66)."""
+"""Sprint 02 User Story 2 Tests (Student User ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path
