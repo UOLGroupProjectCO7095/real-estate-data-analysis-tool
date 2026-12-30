@@ -79,14 +79,14 @@ def calculate_location_averages(properties, selected_locations=None):
     return results
 
 
-def display_location_comparison(results):
+def display_location_comparison(results, title="PROPERTY PRICE COMPARISON BY LOCATION (US-05)"):
     """Display average sale and rental prices for each location."""
 
     if not results:
         print("\nNo valid location data available for comparison.")
         return
 
-    print("\nPROPERTY PRICE COMPARISON BY LOCATION (US-05)")
+    print(f"\n{title}")
     print("=" * 85)
     print(
         f"{'Location':<30}"
