@@ -1,15 +1,15 @@
 # ==============================================================================
-# File: 259053956/test/blackbox/random_testing/test_random_collection.py
+# File: sja66/test/blackbox/random_testing/test_random_collection.py
 # Purpose: Seeded random black-box fuzz testing across Sprints 01-03
-#          Data Collection, Extraction, Storage, and History modules (Student ID: 259053956).
+#          Data Collection, Extraction, Storage, and History modules (Student ID: sja66).
 # ==============================================================================
 
 """
 Random-Based Black-Box Test Suite for Member 1 (Data Collection).
 
 Technique: Black-Box Testing -> Seeded Random Input Generation & Fuzzing.
-Seed: 259053956 (deterministic reproducibility across runs).
-Author: Member 1 (Data Collection - 259053956)
+Seed: sja66 (deterministic reproducibility across runs).
+Author: Member 1 (Data Collection - sja66)
 """
 
 # --- Imports ---
@@ -62,7 +62,7 @@ class TestRandomCollectionFuzzing(unittest.TestCase):
         self._tmpdir = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmpdir.cleanup)
         self.tmp = Path(self._tmpdir.name)
-        self.rng = random.Random(259053956)
+        self.rng = random.Random("sja66")
 
     # Fuzz extraction pipeline with 60 randomized valid listings and verify invariants.
     def test_random_valid_records_extract_and_persist_csv(self) -> None:

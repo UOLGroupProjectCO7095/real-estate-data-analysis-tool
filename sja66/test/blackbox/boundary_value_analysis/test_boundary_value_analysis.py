@@ -1,7 +1,7 @@
 # ==============================================================================
-# File: 259053956/test/blackbox/boundary_value_analysis/test_boundary_value_analysis.py
+# File: sja66/test/blackbox/boundary_value_analysis/test_boundary_value_analysis.py
 # Purpose: Boundary Value Analysis (BVA) & Equivalence Partitioning (EP)
-#          tests across Sprints 01-03 Data Collection APIs (Student ID: 259053956).
+#          tests across Sprints 01-03 Data Collection APIs (Student ID: sja66).
 # ==============================================================================
 
 """
@@ -9,7 +9,7 @@ Boundary Value Analysis (BVA) & Equivalence Partitioning (EP) Test Suite.
 
 Technique: Black-Box Testing -> Specification-Based -> BVA & EP.
 Scope: Sprints 01-03 (Data Sources, Price, Location, Specifications, Scheduler, Error Handler, History).
-Author: Member 1 (Data Collection - 259053956)
+Author: Member 1 (Data Collection - sja66)
 """
 
 # --- Imports ---

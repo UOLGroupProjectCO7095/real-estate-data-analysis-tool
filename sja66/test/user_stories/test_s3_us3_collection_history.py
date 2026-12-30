@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: 259053956/test/user_stories/test_s3_us3_collection_history.py
+# File: sja66/test/user_stories/test_s3_us3_collection_history.py
 # Purpose: Acceptance tests for Sprint 03 User Story 3
 #          (Collection History Tracking: record activities, date/time, counts, view).
 # ==============================================================================
 
-"""Sprint 03 User Story 3 Tests (Student ID: 259053956)."""
+"""Sprint 03 User Story 3 Tests (Student ID: sja66)."""
 
 # --- Imports ---
 from datetime import datetime

@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: 259053956/test/user_stories/test_s1_us1_data_sources.py
+# File: sja66/test/user_stories/test_s1_us1_data_sources.py
 # Purpose: Acceptance tests for Sprint 01 User Story 1
 #          (Property Data Source Management: add, display, update, remove).
 # ==============================================================================
 
-"""Sprint 01 User Story 1 Tests (Student ID: 259053956)."""
+"""Sprint 01 User Story 1 Tests (Student ID: sja66)."""
 
 # --- Imports ---
 from pathlib import Path
