@@ -5,7 +5,7 @@ CO7095 group project.
 
 | Module | Member | Location |
 |---|---|---|
-| Data Collection | 1 (Student ID sja66) | `src/data_collection.py`, `sja66` |
+| Data Collection | 1 (Student ID sja66) | `src/data_collection.py`, `sja66/test/` |
 | Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `tests/269045311/` |
 | Analytics | 3 (Student ID 259060099)| `src/analytics/` `tests/analytics/`|
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
@@ -227,9 +227,9 @@ Three Pynguin tests are reported as `xfailed`. This is expected: they pass a val
 and check that an exception is raised.
 
 
-### Data Collection (`sja66`)
+### Data Collection (`sja66/test/`)
 
-| Folder in `sja66` | Technique |
+| Folder in `sja66/test/` | Technique |
 |---|---|
 | `blackbox/boundary_value_analysis` | Boundary value analysis & equivalence partitioning |
 | `blackbox/category_partition` | Category partition |
