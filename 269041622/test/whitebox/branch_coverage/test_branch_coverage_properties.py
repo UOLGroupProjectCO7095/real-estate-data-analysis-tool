@@ -215,3 +215,27 @@ def test_menu_register_retrieve_and_empty_table(monkeypatch, capsys, new_propert
     assert "property registered!" in output
     assert "Leeds West" in output
     assert "No matching properties found." in output
+
+
+# Student ID: 269041622 | Target: load_properties, save_properties | Branch Coverage
+# Extra columns added by other modules (area_sqm) must survive register, update and delete,
+# and stay in the header even when every record has been deleted
+def test_extra_columns_are_kept(csv_file, new_property):
+    csv_file.write_text(",".join(pm.FIELDS) + ",area_sqm\n"
+                        "P001,house,York,100000,2,1,https://example.com/1,72.5\n"
+                        "P002,house,Leeds,200000,3,1,https://example.com/2,90\n", encoding="utf-8")
+    assert pm.register_property(new_property) is True
+    assert pm.update_property("P001", {"price": "110000"}) is True
+    assert pm.delete_property("P002") is True
+    assert [(r["property_id"], r["price"], r["area_sqm"]) for r in pm.load_properties()] == [
+        ("P001", "110000", "72.5"), ("P100", "220000", "")]
+    pm.save_properties([])
+    assert csv_file.read_text(encoding="utf-8").strip().endswith("listing_url,area_sqm")
+
+
+# Student ID: 269041622 | Target: save_properties | Branch Coverage
+# "if os.path.exists(CSV_FILE)" False: saving creates the file when it does not exist yet
+def test_save_creates_missing_file(csv_file, new_property):
+    csv_file.unlink()
+    pm.save_properties([pm.clean_record(new_property)])
+    assert [r["property_id"] for r in pm.load_properties()] == ["P100"]
