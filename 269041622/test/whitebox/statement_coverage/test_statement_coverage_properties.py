@@ -60,7 +60,8 @@ def test_menu_queries(monkeypatch, capsys, handler, answer, message):
 
 
 # Student ID: 269041622 | Target: main.main with options 17 to 25 | Statement Coverage
-# Every Properties option is started from the real main menu, followed by 26 (Exit)
+# Every Properties option is started from the real main menu, followed by 0 (Exit).
+# 0 is used because the number of the Exit option changes as other modules add options.
 @pytest.mark.parametrize("option, answers, message", [
     ("17", ["P100", "house", "York", "100000", "2", "1", "https://example.com/1"], "registered!"),
     ("18", ["P001"], "London Central"),
@@ -73,7 +74,7 @@ def test_menu_queries(monkeypatch, capsys, handler, answer, message):
     ("25", ["1", "price", "n"], "5 record(s)"),
 ])
 def test_main_menu_options(monkeypatch, capsys, option, answers, message):
-    type_answers(monkeypatch, option, *answers, "26")
+    type_answers(monkeypatch, option, *answers, "0")
     main.main()
     output = capsys.readouterr().out
     assert f"  {option}. " in output

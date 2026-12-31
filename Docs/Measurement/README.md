@@ -16,10 +16,10 @@ Properties module (Member 4, Student ID 269041622).
 
 | Measure | Result |
 |---|---|
-| Properties tests | 260 passed, 3 expected failures, 0 failures |
-| Statement coverage of `src/properties/` | 100% (263 of 263) |
-| Branch coverage of `src/properties/` | 100% (108 of 108) |
-| Mutants killed in `Property_manager.py` | 142 of 142 |
+| Properties tests | 262 passed, 3 expected failures, 0 failures |
+| Statement coverage of `src/properties/` | 100% (270 of 270) |
+| Branch coverage of `src/properties/` | 100% (112 of 112) |
+| Mutants killed in `Property_manager.py` | 145 of 145 |
 
 ![Branch coverage by test suite](coverage_chart.png)
 
