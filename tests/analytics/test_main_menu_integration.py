@@ -19,8 +19,8 @@ ANALYTICS_TEST_CASES = [
 ]
 
 
-def test_main_menu_option_35_opens_analytics_menu():
-    assert application.MENU_HANDLERS["35"] is application.handle_analytics_menu
+def test_main_menu_option_6_opens_analytics_menu():
+    assert application.MENU_HANDLERS["6"] is application.handle_analytics_menu
 
 
 @pytest.mark.parametrize(
