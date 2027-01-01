@@ -40,39 +40,19 @@ Option 7 (or 0) exits.
 
 Main menu options 1 to 3 in `main.py` (or options 1 to 16 in the standalone `src/data_processing/data_processing_menu.py`) run the Data Processing features on `Data/properties.csv` (including `area_sqm` and `floor_area`), producing cleaned, standardised and classified datasets (`Data/cleaned_properties.csv`, `Data/standardised_properties.csv`, `Data/original_properties.csv`, and `Data/processed_properties.csv`) for downstream Analytics.
 
-| Menu | Feature / User Story | Module | Summary |
+| Sprint & User Story | Menu | Module | Summary |
 |---|---|---|---|
-| 1 → 1 | Load & Process Saved Properties | `src/data_processing/data_cleaning.py` | Load raw records from `Data/properties.csv` and filter valid vs. invalid listings |
+| Sprint 01 - US1: Property Record Validation | 2 → 1 | `src/data_processing/us1_property_record_validation.py` | Validate required fields, price bounds (`£50–£50,000,000`), ID/type/location/room/URL formats, and `area_sqm` & `floor_area` values |
+| Sprint 01 - US2: Duplicate Property Detection | 2 → 2 | `src/data_processing/us2_duplicate_property_detection.py` | Scan pairs, flag duplicates in memory, view rule-by-rule audit breakdowns, and apply 5 deduplication strategies (`keep_first`, `keep_last`, `merge_records`, `flag_only`, `remove_all`) |
+| Sprint 01 - US3: Missing Data Identification | 2 → 3 | `src/data_processing/us3_missing_data_identification.py` | Detect blank and placeholder values (`N/A`, `null`, `none`, `tbd`, `poa`), display a 9-column presence matrix, and report completeness |
+| Sprint 02 - US4: Property Data Cleaning | 2 → 4 | `src/data_processing/us4_property_data_cleaning.py` | Strip unwanted characters and non-schema fields, clean numeric prices/rooms/areas, impute missing room counts, and save `Data/cleaned_properties.csv` |
+| Sprint 02 - US5: Data Format Standardisation | 2 → 5 | `src/data_processing/us5_data_format_standardisation.py` | Standardise property IDs, types, prices, room counts, floor areas (`sqm`/`sq ft`), dates, and URLs into `Data/standardised_properties.csv` |
+| Sprint 02 - US6: Property Category Classification | 2 → 6 | `src/data_processing/us6_property_category_classification.py` | Classify `category` (`Residential`, `Student Accommodation`, `Commercial`, `Land`), `listing_type` (`Sale`/`Rental`), `price_band`, and `size_band` |
+| Sprint 03 - US7: Property Price Validation | 2 → 7 | `src/data_processing/us7_property_price_validation.py` | Retrieve and validate numeric prices, flag missing/zero/negative or unusual prices (`< £50` or `> £50,000,000`), and filter valid records |
+| Sprint 03 - US8: Property Location Standardisation | 2 → 8 | `src/data_processing/us8_property_location_standardisation.py` | Standardise UK city/town aliases, street addresses/areas, and postcodes, and flag incomplete or inconsistent city-postcode pairs |
+| Sprint 03 - US9: Processed Property Data Management | 2 → 9 | `src/data_processing/us9_processed_property_data_management.py` | Store originals (`Data/original_properties.csv`) separately from processed records (`Data/processed_properties.csv`) with `source_ref_id` lineage and status tracking |
 
-| 1 → 2 | Combine External Data Sources | `src/data_processing/data_cleaning.py`, `src/data_processing/property_search.py` | Merge incoming records from Data Collection and Properties entities into unified validated records |
-
-| 1 → 3 | Add a Student Property Manually | `src/data_processing/data_cleaning.py` | Guided 12-factor student accommodation form with suitability scoring, persisted to `Data/properties.csv` and `Data/student_accommodations.json` |
-
-| 1 → 4 | Import Properties from Web Links | `src/data_processing/data_cleaning.py` | Extract structured property details from portal URLs (AmberStudent, Rightmove, Zoopla, etc.), validate, and save |
-
-| 2 → 1 | Sprint 01 - US1: Property Record Validation | `src/data_processing/us1_property_record_validation.py` | Validate required fields, price bounds (`£50–£50,000,000`), ID/type/location/room/URL formats, and `area_sqm` & `floor_area` values |
-
-| 2 → 2 | Sprint 01 - US2: Duplicate Property Detection | `src/data_processing/us2_duplicate_property_detection.py` | Scan pairs, flag duplicates in memory, view rule-by-rule audit breakdowns, and apply 5 deduplication strategies (`keep_first`, `keep_last`, `merge_records`, `flag_only`, `remove_all`) |
-
-| 2 → 3 | Sprint 01 - US3: Missing Data Identification | `src/data_processing/us3_missing_data_identification.py` | Detect blank and placeholder values (`N/A`, `null`, `none`, `tbd`, `poa`), display a 9-column presence matrix, and report completeness |
-
-| 2 → 4 | Sprint 02 - US4: Property Data Cleaning | `src/data_processing/us4_property_data_cleaning.py` | Strip unwanted characters and non-schema fields, clean numeric prices/rooms/areas, impute missing room counts, and save `Data/cleaned_properties.csv` |
-
-| 2 → 5 | Sprint 02 - US5: Data Format Standardisation | `src/data_processing/us5_data_format_standardisation.py` | Standardise property IDs, types, prices, room counts, floor areas (`sqm`/`sq ft`), dates, and URLs into `Data/standardised_properties.csv` |
-
-| 2 → 6 | Sprint 02 - US6: Property Category Classification | `src/data_processing/us6_property_category_classification.py` | Classify `category` (`Residential`, `Student Accommodation`, `Commercial`, `Land`), `listing_type` (`Sale`/`Rental`), `price_band`, and `size_band` |
-
-| 2 → 7 | Sprint 03 - US7: Property Price Validation | `src/data_processing/us7_property_price_validation.py` | Retrieve and validate numeric prices, flag missing/zero/negative or unusual prices (`< £50` or `> £50,000,000`), and filter valid records |
-
-| 2 → 8 | Sprint 03 - US8: Property Location Standardisation | `src/data_processing/us8_property_location_standardisation.py` | Standardise UK city/town aliases, street addresses/areas, and postcodes, and flag incomplete or inconsistent city-postcode pairs |
-
-| 2 → 9 | Sprint 03 - US9: Processed Property Data Management | `src/data_processing/us9_processed_property_data_management.py` | Store originals (`Data/original_properties.csv`) separately from processed records (`Data/processed_properties.csv`) with `source_ref_id` lineage and status tracking |
-
-| 3 → 1 | Compare Two Properties | `src/data_processing/data_cleaning.py` | Side-by-side field comparison, canonical URL check, price tolerance check, and similarity score |
-
-| 3 → 2 | Run Automated Quality Tests | `src/data_processing/data_processing_menu.py`, `run_tests_with_coverage.py` | Interactive runner for the 36 User Story tests, BVA, Category Partition, White-Box, Random Fuzzing, Symbolic, Concolic, and statement coverage |
-
-| 3 → 3 | View Overall Summary & Reports | `src/data_processing/data_cleaning.py`, `src/data_processing/__main__.py` | Executive QA summary dashboard and optional one-step execution of the full 9-User-Story pipeline |
+Additional Data Processing tools are available under submenu `1` (load/merge CSV, manual student property entry, URL import) and submenu `3` (property comparison, automated test runner, summary & full pipeline).
 
 Shared schema constants, strict decimal parsing, atomic CSV persistence, and structured error classes (`DataProcessingError`, `MissingDatasetError`, `DatasetStorageError`, `FieldParseError`, `InvalidStrategyError`, `InvalidRecordBatchError`) live in `src/data_processing/common.py`.
 
