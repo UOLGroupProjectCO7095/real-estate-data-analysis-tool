@@ -6,7 +6,7 @@ CO7095 group project.
 | Module | Member | Location |
 |---|---|---|
 | Data Collection | 1 (Student User ID 259053956_sasidaran66) | `src/data_collection.py`, `259053956_sasidaran66/test/` |
-| Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `mvw2/test/` |
+| Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `269045311_Vexora/test/`, `269045311_Vexora/user_stories/` | 
 | Analytics | 3 (Student ID 259060099)| `src/analytics/` `tests/analytics/`|
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
 
