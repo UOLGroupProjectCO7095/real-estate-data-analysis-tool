@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: sja66/test/user_stories/test_s1_us3_automated_collection.py
+# File: 259053956_sasidaran66/test/user_stories/test_s1_us3_automated_collection.py
 # Purpose: Acceptance tests for Sprint 01 User Story 3
 #          (Automated Property Data Collection: collect, extract, deduplicate, report).
 # ==============================================================================
 
-"""Sprint 01 User Story 3 Tests (Student User ID: sja66)."""
+"""Sprint 01 User Story 3 Tests (Student User ID: 259053956_sasidaran66)."""
 
 # --- Imports ---
 from pathlib import Path

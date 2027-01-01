@@ -5,7 +5,7 @@ CO7095 group project.
 
 | Module | Member | Location |
 |---|---|---|
-| Data Collection | 1 (Student User ID sja66) | `src/data_collection.py`, `sja66/test/` |
+| Data Collection | 1 (Student User ID 259053956_sasidaran66) | `src/data_collection.py`, `259053956_sasidaran66/test/` |
 | Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `mvw2/test/` |
 | Analytics | 3 (Student ID 259060099)| `src/analytics/` `tests/analytics/`|
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
@@ -168,11 +168,11 @@ python main.py history-show <history_id>
 
 ```powershell
 # Run all 76 Data Collection QA & User Story tests
-python -m unittest discover -s sja66/test -v
-python -m pytest sja66/test -q
+python -m unittest discover -s 259053956_sasidaran66/test -v
+python -m pytest 259053956_sasidaran66/test -q
 
 # Run module unit tests alongside Data Collection QA tests (PowerShell)
-python -m pytest (Get-ChildItem tests/test_*.py) sja66/test -q
+python -m pytest (Get-ChildItem tests/test_*.py) 259053956_sasidaran66/test -q
 ```
 
 
@@ -247,9 +247,9 @@ Three Pynguin tests are reported as `xfailed`. This is expected: they pass a val
 and check that an exception is raised.
 
 
-### Data Collection (`sja66/test/`)
+### Data Collection (`259053956_sasidaran66/test/`)
 
-| Folder in `sja66/test/` | Technique |
+| Folder in `259053956_sasidaran66/test/` | Technique |
 |---|---|
 | `blackbox/boundary_value_analysis` | Boundary value analysis & equivalence partitioning |
 | `blackbox/category_partition` | Category partition |
