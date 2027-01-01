@@ -1,7 +1,7 @@
 # ==============================================================================
-# File: sja66/test/whitebox/branch_and_statement_coverage/test_white_box_coverage.py
+# File: 259053956_sasidaran66/test/whitebox/branch_and_statement_coverage/test_white_box_coverage.py
 # Purpose: White-Box Test Suite (Statement, Branch & Path Coverage)
-#          targeting internal decision branches across Sprints 01-03 (Student User ID: sja66).
+#          targeting internal decision branches across Sprints 01-03 (Student User ID: 259053956_sasidaran66).
 # ==============================================================================
 
 """
@@ -11,7 +11,7 @@ Technique: White-Box Testing -> Control-Flow & Decision/Branch Coverage.
 Targets: Internal branches in file_storage, csv_importer, data_collection,
          price_extractor, location_extractor, specification_extractor,
          collection_scheduler, collection_error_handler, and collection_history.
-Author: Member 1 (Data Collection - sja66)
+Author: Member 1 (Data Collection - 259053956_sasidaran66)
 """
 
 # --- Imports ---

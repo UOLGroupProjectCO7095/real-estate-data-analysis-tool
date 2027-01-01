@@ -1,7 +1,7 @@
 # ==============================================================================
-# File: sja66/test/blackbox/category_partition/test_category_partition.py
+# File: 259053956_sasidaran66/test/blackbox/category_partition/test_category_partition.py
 # Purpose: Category Partition (Ostrand & Balcer) black-box test suite
-#          across Sprints 01-03 Data Collection features (Student User ID: sja66).
+#          across Sprints 01-03 Data Collection features (Student User ID: 259053956_sasidaran66).
 # ==============================================================================
 
 """
@@ -9,7 +9,7 @@ Category Partition Black-Box Test Suite.
 
 Technique: Black-Box Testing -> Specification-Based -> Category Partition Method.
 Scope: Sprints 01-03 inputs, formats, error states, and recurrence schedules.
-Author: Member 1 (Data Collection - sja66)
+Author: Member 1 (Data Collection - 259053956_sasidaran66)
 """
 
 # --- Imports ---
