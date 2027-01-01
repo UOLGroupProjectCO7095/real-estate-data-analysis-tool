@@ -8,7 +8,7 @@ if PROJECT_ROOT not in sys.path:
 if __package__ in (None, ""):
     __package__ = "src.data_processing"
 
-from ..data_collection import fetch_raw_collected_data, generate_mock_collected_properties
+from src.data_collection import fetch_raw_collected_data, generate_mock_collected_properties
 from .__main__ import run_pipeline as execute_full_story_pipeline
 from .common import (
     DATA_DIR, DECIMAL_TOKEN_RE, DataProcessingError, DatasetStorageError,
@@ -458,9 +458,9 @@ def handle_compare_property_records() -> None:
     print(f"\n{format_comparison_table(ra, rb, comp)}\n  • Identical Fields : {', '.join(comp.get('identical_fields', [])) or 'None'}\n  • Differing Fields : {', '.join(comp.get('differing_fields', [])) or 'None'}\n{'=' * 70}")
 
 def handle_run_data_processing_test_suites() -> None:
-    mvw2_test = os.path.join(PROJECT_ROOT, "mvw2", "test")
-    test_root = mvw2_test if os.path.isdir(mvw2_test) else os.path.join(PROJECT_ROOT, "tests", "269045311")
-    us_dir = next((p for p in (os.path.join(PROJECT_ROOT, "mvw2", "user_stories"), os.path.join(test_root, "user_stories")) if os.path.isdir(p)), os.path.join(test_root, "user_stories"))
+    member2_test = os.path.join(PROJECT_ROOT, "269045311_Vexora", "test")
+    test_root = member2_test if os.path.isdir(member2_test) else os.path.join(PROJECT_ROOT, "tests", "269045311")
+    us_dir = next((p for p in (os.path.join(PROJECT_ROOT, "269045311_Vexora", "user_stories"), os.path.join(test_root, "user_stories")) if os.path.isdir(p)), os.path.join(test_root, "user_stories"))
     while True:
         _banner("15. RUN AUTOMATED QUALITY TEST SUITES")
         print(f"  1. Run All 36 User Story Test Cases (US1-US9: 4 per story) [Default]\n  2. Run Tests for a Specific User Story (US1-US9)\n  3. Run Specification & White-Box Tests (BVA, Category Partition, White-Box)\n  4. Run Random Fuzzing, Symbolic & Concolic Tests\n  5. Run Complete Test Suite & Generate Coverage Report\n  6. Return to Main Menu\n{'=' * 70}")
