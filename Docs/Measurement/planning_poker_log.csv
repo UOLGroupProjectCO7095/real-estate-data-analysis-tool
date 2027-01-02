@@ -1,0 +1,37 @@
+story_id,pert_id,sprint,member,module,user_story,story_points,scale_tier,rationale
+S1-US1,D,1,Member 1 (259053956),Data Collection,Property Data Source Management,3,Medium,CRUD source registry with JSON persistence and reliability validation
+S1-US2,E,1,Member 1 (259053956),Data Collection,CSV Data Importing,3,Medium,7-column CSV schema validation and duplicate-safe import into properties.csv
+S1-US3,F,1,Member 1 (259053956),Data Collection,Automated Property Data Collection,8,High,Multi-format CSV/JSON/HTML ingestion with record normalisation and deduplication
+S2-US1,G,2,Member 1 (259053956),Data Collection,Property Price Extraction,3,Medium,Regex price extraction and numeric normalisation across listing formats
+S2-US2,H,2,Member 1 (259053956),Data Collection,Property Location Extraction,3,Medium,UK city area and postcode parsing with missing-location reporting
+S2-US3,I,2,Member 1 (259053956),Data Collection,Property Specification Extraction,3,Medium,Bedrooms bathrooms and property type extraction from listing text
+S3-US1,J,3,Member 1 (259053956),Data Collection,Collection Scheduling,5,Medium-High,Recurring schedule engine (once/daily/weekly/monthly) and due-run execution
+S3-US2,K,3,Member 1 (259053956),Data Collection,Collection Error Handling,3,Medium,Error categorisation JSON logging and retry workflow
+S3-US3,L,3,Member 1 (259053956),Data Collection,Collection History Tracking,3,Medium,Run history audit log and formatted reporting
+US1,M,1,Member 2 (269045311),Data Processing,Property Record Validation,3,Medium,Required fields price bounds and schema format validation
+US2,N,1,Member 2 (269045311),Data Processing,Duplicate Property Detection,3,Medium,Pairwise scanning and 5 deduplication strategies
+US3,O,1,Member 2 (269045311),Data Processing,Missing Data Identification,2,Low-Medium,Blank/placeholder detection and 9-column completeness matrix
+US4,P,2,Member 2 (269045311),Data Processing,Property Data Cleaning,5,Medium-High,Field cleaning imputation and atomic write to cleaned_properties.csv
+US5,Q,2,Member 2 (269045311),Data Processing,Data Format Standardisation,3,Medium,Uniform IDs prices rooms floor areas dates and URLs
+US6,R,2,Member 2 (269045311),Data Processing,Property Category Classification,3,Medium,Category listing_type price_band and size_band classification
+US7,S,3,Member 2 (269045311),Data Processing,Property Price Validation,3,Medium,Strict numeric price parsing and £50-£50M outlier filtering
+US8,T,3,Member 2 (269045311),Data Processing,Property Location Standardisation,3,Medium,UK city/town alias normalisation and postcode consistency checks
+US9,U,3,Member 2 (269045311),Data Processing,Processed Property Data Management,3,Medium,Separate original/processed storage with source_ref_id lineage
+US-4.1,V,1,Member 4 (269041622),Properties,Property Registration,3,Medium,7-field validation duplicate ID rejection and CSV append
+US-4.2,W,1,Member 4 (269041622),Properties,Property Information Retrieval,3,Medium,Lookup by ID with rent/sale inference and price per bedroom
+US-4.3,X,1,Member 4 (269041622),Properties,Property Record Updating,2,Low-Medium,Immutable update validation with >30% price-change confirmation
+US-4.4,Y,2,Member 4 (269041622),Properties,Property Record Deletion,2,Low-Medium,Exact ID confirmation and safe record removal
+US-4.5,Z,2,Member 4 (269041622),Properties,Property Search,3,Medium,Multi-keyword whole-word search with bedroom bounds
+US-4.6,AA,2,Member 4 (269041622),Properties,Location Based Filtering,2,Low-Medium,Exact and partial location token filtering
+US-4.7,AB,3,Member 4 (269041622),Properties,Price Based Filtering,2,Low-Medium,Min/max price range and listing-kind filtering
+US-4.8,AC,3,Member 4 (269041622),Properties,Property Type Filtering,2,Low-Medium,Type matching with optional minimum bathroom filter
+US-4.9,AD,3,Member 4 (269041622),Properties,Property Sorting and Comparison,3,Medium,Sorting and ±5% price banding around type averages
+US-01,AE,1,Member 3 (259060099),Analytics,Average Property Prices,3,Medium,Separate sale and weekly rent averages ignoring invalid prices
+US-02,AF,1,Member 3 (259060099),Analytics,Price per Square Metre,3,Medium,Area-normalised price per sqm using valid area_sqm values
+US-03,AG,1,Member 3 (259060099),Analytics,Property Price Comparison,3,Medium,Multi-property comparison with min max and price difference
+US-04,AH,2,Member 3 (259060099),Analytics,Gross Rental Yield,3,Medium,Annualised gross rental yield calculation across comparable listings
+US-05,AI,2,Member 3 (259060099),Analytics,Property Price Comparison Across Locations,8,High,Cross-location aggregation summary tables and separate Matplotlib bar charts
+US-06,AJ,2,Member 3 (259060099),Analytics,Investment Opportunity Identification,3,Medium,Comparable group matching against price and minimum yield thresholds
+US-07,AK,3,Member 3 (259060099),Analytics,Property Market Data Visualisation,3,Medium,Market-wide sale and rental bar charts with summary tables
+US-08,AL,3,Member 3 (259060099),Analytics,Analytical Report Generation,3,Medium,Summary statistics plus TXT and CSV export to Reports/
+US-09,AM,3,Member 3 (259060099),Analytics,Analytics Data Validation,5,Medium-High,Pre-analytics filtering for prices listing types and floor area with audit summary
