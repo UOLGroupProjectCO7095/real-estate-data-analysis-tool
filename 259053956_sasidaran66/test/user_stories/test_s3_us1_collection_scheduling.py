@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: 259053956/test/user_stories/test_s3_us1_collection_scheduling.py
+# File: 259053956_sasidaran66/test/user_stories/test_s3_us1_collection_scheduling.py
 # Purpose: Acceptance tests for Sprint 03 User Story 1
 #          (Collection Scheduling: set schedule, select dates/times, run due, next run).
 # ==============================================================================
 
-"""Sprint 03 User Story 1 Tests (Student ID: 259053956)."""
+"""Sprint 03 User Story 1 Tests (Student User ID: 259053956_sasidaran66)."""
 
 # --- Imports ---
 from datetime import datetime

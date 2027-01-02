@@ -9,6 +9,7 @@ Properties module (Member 4) - the nine property management user stories.
 
 Records are stored in Data/properties.csv as ordinary comma-separated values.
 The folder name is written exactly as "Data" because Linux paths are case-sensitive.
+Columns added by other modules (for example area_sqm) are kept when the file is saved.
 """
 
 import csv
@@ -46,16 +47,24 @@ def load_properties():
         if missing:
             raise ValueError(f"{CSV_FILE} is missing columns: {', '.join(missing)}")
         return [
-            {field: (row[field] or "").strip() for field in FIELDS}
+            {key: (value or "").strip() for key, value in row.items() if key is not None}
             for row in reader
         ]
 
 
 def save_properties(properties):
     """Write all records to a temporary file, then swap it in for the old one."""
+    columns = list(FIELDS)
+    if os.path.exists(CSV_FILE):
+        with open(CSV_FILE, "r", newline="", encoding="utf-8-sig") as csv_file:
+            header = next(csv.reader(csv_file), [])
+        columns += [name for name in header if name not in columns]
+    for record in properties:
+        columns += [name for name in record if name not in columns]
     temp_file = Path(f"{CSV_FILE}.tmp")
     with open(temp_file, "w", newline="", encoding="utf-8") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=FIELDS, lineterminator="\n")
+        writer = csv.DictWriter(csv_file, fieldnames=columns, restval="",
+                                lineterminator="\n")
         writer.writeheader()
         writer.writerows(properties)
     os.replace(temp_file, CSV_FILE)
@@ -173,7 +182,7 @@ def update_property(property_id, updated_data):
     changed = {**properties[index], **updated_data}
     if validate_property(changed):
         return False
-    properties[index] = clean_record(changed)
+    properties[index] = {**properties[index], **clean_record(changed)}
     save_properties(properties)
     return True
 

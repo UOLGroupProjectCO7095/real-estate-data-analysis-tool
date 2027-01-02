@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: 259053956/test/user_stories/test_s2_us3_specification_extraction.py
+# File: 259053956_sasidaran66/test/user_stories/test_s2_us3_specification_extraction.py
 # Purpose: Acceptance tests for Sprint 02 User Story 3
 #          (Property Specification Extraction: bedrooms, bathrooms, property_type).
 # ==============================================================================
 
-"""Sprint 02 User Story 3 Tests (Student ID: 259053956)."""
+"""Sprint 02 User Story 3 Tests (Student User ID: 259053956_sasidaran66)."""
 
 # --- Imports ---
 from pathlib import Path

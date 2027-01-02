@@ -1,10 +1,10 @@
 # ==============================================================================
-# File: 259053956/test/user_stories/test_s3_us2_collection_error_handler.py
+# File: 259053956_sasidaran66/test/user_stories/test_s3_us2_collection_error_handler.py
 # Purpose: Acceptance tests for Sprint 03 User Story 2
 #          (Collection Error Handling: detect, clear errors, log failures, retry).
 # ==============================================================================
 
-"""Sprint 03 User Story 2 Tests (Student ID: 259053956)."""
+"""Sprint 03 User Story 2 Tests (Student User ID: 259053956_sasidaran66)."""
 
 # --- Imports ---
 from pathlib import Path
