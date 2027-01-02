@@ -6,8 +6,8 @@ CO7095 group project.
 | Module | Member | Location |
 |---|---|---|
 | Data Collection | 1 (Student User ID 259053956_sasidaran66) | `src/data_collection.py`, `259053956_sasidaran66/test/` |
-| Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `269045311_Vexora/test/`, `269045311_Vexora/user_stories/` |
-| Analytics | 3 (Student ID 259060099)| `src/analytics/` `tests/analytics/`|
+| Data Processing | 2 (Student ID 269045311) | `src/data_processing/`, `269045311_Vexora/test/` |
+| Analytics | 3 (Student ID 259060099)| `src/analytics/` `259060099_nh353/test/`|
 | Properties | 4 (Student ID 269041622) | `src/properties/`, `269041622/test/` |
 
 ## Setup in PyCharm
@@ -92,7 +92,7 @@ python -m src.data_processing
 python run_tests_with_coverage.py
 
 # Run individual test suites via unittest
-python -m unittest discover -s 269045311_Vexora/user_stories -p "test_*.py" -v
+python -m unittest discover -s 269045311_Vexora/test/user_stories -p "test_*.py" -v
 python -m unittest discover -s 269045311_Vexora/test/black_box_Specification -p "test_*.py" -v
 python -m unittest discover -s 269045311_Vexora/test/white_box -p "test_*.py" -v
 python -m unittest discover -s 269045311_Vexora/test/black_box_random -p "test_*.py" -v
@@ -213,7 +213,7 @@ The Analytics features are accessed through `src/analytics/analytics_menu.py`.
 Run the Analytics tests with:
 
 ```bash
-python -m pytest tests/analytics -v
+python -m pytest 259060099_nh353/test -v
 ```
 
 ## Test
@@ -263,7 +263,7 @@ The Data Collection tests use temporary directories so they do not modify `Data/
 Five pruned Pynguin tests are marked expected failure (`@unittest.expectedFailure` / `xfailed`) for wrong-type validation inputs.
 
 
-### Data Processing (`269045311_Vexora/test/` & `269045311_Vexora/user_stories/`)
+### Data Processing (`269045311_Vexora/test/` & `269045311_Vexora/test/user_stories`)
 
 | Folder | Technique |
 |---|---|
@@ -272,9 +272,28 @@ Five pruned Pynguin tests are marked expected failure (`@unittest.expectedFailur
 | `269045311_Vexora/test/white_box` | Statement, branch & condition coverage across validation, duplicates, student housing & summaries (18 tests) |
 | `269045311_Vexora/test/symbolic_execution` | Symbolic execution path-condition verification (13 tests) |
 | `269045311_Vexora/test/concolic_testing` | Concolic decision-tree exploration for price & duplicate paths (2 tests) |
-| `269045311_Vexora/user_stories` | Sprint 01–03 User Story acceptance tests — US1 to US9, 4 tests per story (36 tests) |
+| `269045311_Vexora/test/user_stories` | Sprint 01–03 User Story acceptance tests — US1 to US9, 4 tests per story (36 tests) |
 
 The Data Processing tests use temporary files/directories where persistence is tested, so they do not alter `Data/properties.csv`. Running `python run_tests_with_coverage.py` executes all **100 tests** (`100.0%` pass rate) and reports **83.96%** statement coverage on `src/data_processing/data_cleaning.py`.
+
+
+### Analytics (`259060099_nh353/test/`)
+
+| Folder in `259060099_nh353/test/` | Technique |
+|---|---|
+| `blackbox/equivalence_partitioning` | Equivalence partitioning |
+| `blackbox/boundary_value_analysis` | Boundary value analysis |
+| `blackbox/category_partition` | Category partitioning |
+| `blackbox/random_testing` | Seeded random testing |
+| `whitebox/statement_coverage` | Statement coverage |
+| `whitebox/branch_coverage` | Branch coverage |
+| `whitebox/path_coverage` | Path coverage |
+| `whitebox/symbolic_execution` | Symbolic execution |
+| `whitebox/concolic_testing` | Concolic testing |
+
+The Analytics test suite covers User Stories US-01 to US-09 and the Analytics menu. It contains **523 tests**, covering black-box and white-box testing techniques.
+
+The tests use temporary data and mocked user input where appropriate to avoid modifying the project's original property dataset during testing.
 
 
 ## Project documents
