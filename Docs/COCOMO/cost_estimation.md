@@ -33,7 +33,7 @@ For this estimation, COCOMO II produced a higher effort and development time est
 Using both models helped me understand how software development effort can be estimated in different ways and why it is important to consider project characteristics when planning software development.
 These estimates provide an initial understanding of the resources required for the project. They should not be treated as the actual time taken to complete our three Scrum sprints.
 
-## 7. Re-estimate with the measured code size
+## 7. Re-estimate with the measured code size (17 December 2026)
 
 The 4 KLOC above was an assumption. On 17 December 2026 the code on `main`, with the completed
 Properties module added, was counted: `main.py`, `run_tests_with_coverage.py` and everything in
@@ -46,5 +46,23 @@ of which the Properties module is 313.
 | Development time (months) | 6.06 | 6.80 | 8.40 | 9.29 |
 | Average team size | 1.70 | 2.05 | 1.61 | 2.00 |
 
-The formulas and ratings are unchanged, so the whole increase comes from the size. Data Collection and
-Analytics are not fully merged yet, so the count should be repeated on the final version.
+The formulas and ratings are unchanged, so the whole increase comes from the size.
+
+## 8. Final integrated `main` re-estimate (all 36 user stories)
+
+After all four modules (Data Collection, Data Processing, Analytics, and Properties) were merged onto
+`main` at commit `fc3636d`, the non-blank, non-comment, non-docstring production SLOC across `src/` and
+`main.py` totalled **11,244 lines (11.244 KLOC)**: Data Collection `6,210`, Data Processing `3,324`,
+Analytics `1,299`, Properties `309`, and `main.py` `102` (growing to **11,322 SLOC / 11.322 KLOC**
+after refactoring `main.py` into six top-level submenus).
+
+| Result | COCOMO I, 11.244 KLOC | COCOMO II, 11.244 KLOC | COCOMO I, 11.322 KLOC | COCOMO II, 11.322 KLOC |
+|---|---:|---:|---:|---:|
+| Effort (person-months) | 30.46 | 42.08 | 30.68 | 42.40 |
+| Development time (months) | 9.16 | 12.05 | 9.18 | 12.08 |
+| Average team size | 3.33 | 3.49 | 3.34 | 3.51 |
+
+Using the same organic / Early Design nominal formulas (`E = 1.0997`, `F = 0.318`), both models still
+project significantly higher effort and duration than the six-week sprint calendar (~5.5 person-months
+across four developers), confirming that Python standard-library modularity and shared CSV contracts
+accelerated parallel delivery well below empirical industrial baselines.
